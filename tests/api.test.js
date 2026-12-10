@@ -83,3 +83,36 @@ test('API-02 [INTEGRATSIYA - RAD ETISH]: Tasdiqlanmagan Smeta v2 ustida Usta ama
     assert.equal(rejectBody.order.status, 'ESTIMATE_REJECTED');
   });
 });
+
+test('API-03 [VERCEL SERVERLESS]: api/index.js pre-parsed req.body bilan POST /api/auth/login da muammosiz ishlaydi', async () => {
+  const vercelHandler = require('../api/index');
+  let statusCode = 0;
+  let headers = {};
+  let rawOut = '';
+  const mockRes = {
+    writeHead(code, h) {
+      statusCode = code;
+      headers = h;
+    },
+    end(body) {
+      rawOut = body;
+    }
+  };
+  const mockReq = {
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: {
+      host: 'p11-techfix.vercel.app',
+      'x-forwarded-proto': 'https',
+      'x-forwarded-for': '203.0.113.10'
+    },
+    body: { login: 'usta', password: 'Usta#2026' }
+  };
+
+  await vercelHandler(mockReq, mockRes);
+  assert.equal(statusCode, 200);
+  const parsed = JSON.parse(rawOut);
+  assert.equal(parsed.accepted, true);
+  assert.equal(parsed.user.role, 'USTA');
+  assert.match(headers['Set-Cookie'] || '', /Secure/);
+});

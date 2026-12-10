@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';"
+  />
   <title>TechFix UX Studio (P11) — Interaktiv UI/UX Prototip va Ekran Sxemalari</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,7 +17,7 @@
       --bg-dot: #cbd5e1;
       --surface: #ffffff;
       --surface-2: #f8fafc;
-      --surface-glass: rgba(255, 255, 255, 0.86);
+      --surface-glass: rgba(255, 255, 255, 0.88);
       --ink: #0f172a;
       --ink-2: #334155;
       --muted: #64748b;
@@ -39,7 +43,7 @@
       --bg-dot: #1e293b;
       --surface: #111827;
       --surface-2: #182234;
-      --surface-glass: rgba(17, 24, 39, 0.85);
+      --surface-glass: rgba(17, 24, 39, 0.86);
       --ink: #f8fafc;
       --ink-2: #cbd5e1;
       --muted: #94a3b8;
@@ -91,6 +95,7 @@
       color: var(--ink);
       line-height: 1.55;
       min-height: 100vh;
+      overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
@@ -112,7 +117,7 @@
       -webkit-backdrop-filter: blur(16px);
       background: var(--surface-glass);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 12px 20px;
     }
 
     .studio-bar-inner {
@@ -122,19 +127,20 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
 
     .brand-cluster {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 11px;
       background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
       display: flex;
       align-items: center;
@@ -147,6 +153,7 @@
       font-weight: 800;
       font-size: 15.5px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
@@ -169,25 +176,29 @@
     /* SEGMENTED MODE SWITCHER */
     .segmented {
       display: inline-flex;
+      flex-wrap: wrap;
       background: var(--surface-2);
       border: 1px solid var(--border);
       padding: 4px;
       border-radius: 12px;
       gap: 4px;
+      max-width: 100%;
     }
 
     .seg-btn {
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12.8px;
       font-weight: 600;
-      padding: 7px 13px;
+      padding: 7px 12px;
       border-radius: 9px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      font-family: inherit;
       transition: all 0.18s ease;
     }
 
@@ -228,7 +239,7 @@
       color: #ffffff;
       font-size: 13px;
       font-weight: 700;
-      padding: 9px 15px;
+      padding: 9px 14px;
       border-radius: 10px;
       display: inline-flex;
       align-items: center;
@@ -242,8 +253,8 @@
     /* MAIN STUDIO CANVAS */
     .canvas-wrap {
       max-width: 1200px;
-      margin: 24px auto 56px;
-      padding: 0 18px;
+      margin: 22px auto 52px;
+      padding: 0 16px;
     }
 
     /* INTERACTIVE FLOW STEPPER */
@@ -251,13 +262,13 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 12px 16px;
-      margin-bottom: 22px;
+      padding: 12px 15px;
+      margin-bottom: 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       box-shadow: var(--shadow-sm);
     }
 
@@ -265,27 +276,26 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .flow-node {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--ink-2);
-      padding: 8px 14px;
-      border-radius: 11px;
-      font-size: 12.8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      font-family: inherit;
       transition: all 0.18s ease;
     }
 
-    .flow-node:hover {
-      border-color: var(--brand);
-    }
+    .flow-node:hover { border-color: var(--brand); }
 
     .flow-node.active {
       background: var(--brand-soft);
@@ -297,6 +307,7 @@
     .node-num {
       width: 22px;
       height: 22px;
+      flex-shrink: 0;
       border-radius: 6px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -320,10 +331,11 @@
       transition: max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       margin: 0 auto;
       max-width: 100%;
+      width: 100%;
     }
 
     .device-stage.mobile-frame {
-      max-width: 430px;
+      max-width: 412px;
     }
 
     .mockup-window {
@@ -335,23 +347,49 @@
     }
 
     .device-stage.mobile-frame .mockup-window {
-      border: 8px solid #1e293b;
-      border-radius: 38px;
+      border: 9px solid #0f172a;
+      border-radius: 40px;
+      box-shadow: 0 28px 65px -15px rgba(15, 23, 42, 0.35);
+    }
+
+    /* MOBILE STATUS BAR (ONLY SHOWN IN MOBILE MOCKUP MODE) */
+    .phone-status-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px 6px;
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .phone-island {
+      width: 86px;
+      height: 20px;
+      border-radius: 999px;
+      background: #0f172a;
+    }
+
+    .device-stage.mobile-frame .phone-status-bar {
+      display: flex;
     }
 
     .window-bar {
       background: var(--surface-2);
       border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .traffic-lights {
       display: flex;
       gap: 7px;
+      flex-shrink: 0;
     }
 
     .tl { width: 12px; height: 12px; border-radius: 50%; }
@@ -361,35 +399,49 @@
 
     .address-pill {
       flex: 1;
+      min-width: 0;
       max-width: 520px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       font-size: 12px;
       color: var(--muted);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      overflow: hidden;
+    }
+
+    .address-url {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .https-tag {
+      color: var(--emerald);
+      font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .screen-chip {
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.4px;
-      padding: 4px 10px;
+      letter-spacing: 0.3px;
+      padding: 4px 9px;
       border-radius: 7px;
       background: var(--brand-soft);
       color: var(--brand);
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .window-content {
-      padding: 28px;
-    }
-
-    .device-stage.mobile-frame .window-content {
-      padding: 18px;
+      padding: 26px;
     }
 
     .screen {
@@ -410,29 +462,30 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 14px;
-      padding-bottom: 20px;
+      gap: 12px;
+      padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .eyebrow {
-      font-size: 11.5px;
+      font-size: 11.2px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       color: var(--brand);
       margin-bottom: 4px;
     }
 
     .screen-h1 {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       color: var(--ink);
+      line-height: 1.25;
     }
 
     .screen-desc {
-      font-size: 13.5px;
+      font-size: 13.3px;
       color: var(--muted);
       margin-top: 4px;
     }
@@ -441,10 +494,11 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.8px;
       font-weight: 700;
+      max-width: 100%;
     }
 
     .pill-amber { background: var(--amber-soft); color: var(--amber); }
@@ -455,6 +509,7 @@
     .pulse-dot {
       width: 7px;
       height: 7px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: currentColor;
       display: inline-block;
@@ -465,29 +520,96 @@
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       transition: all 0.2s ease;
     }
 
     .ticket-card.featured {
       border-color: var(--brand);
       box-shadow: 0 12px 32px -10px rgba(79, 70, 229, 0.18);
-      position: relative;
+    }
+
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ticket-id-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .device-avatar {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .device-avatar.brand { background: var(--brand-soft); color: var(--brand); }
+    .device-avatar.emerald { background: var(--emerald-soft); color: var(--emerald); }
+
+    .ticket-title-wrap { min-width: 0; flex: 1; }
+
+    .ticket-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ticket-model {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .ticket-sub {
+      font-size: 12.8px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .stepper-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px;
-      margin: 18px 0;
+      margin: 16px 0;
     }
 
     .st-box {
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface-2);
-      font-size: 12.5px;
+      font-size: 12.2px;
+      min-width: 0;
+    }
+
+    .st-box small {
+      display: block;
+      font-size: 11px;
+      opacity: 0.82;
+      margin-top: 2px;
+      font-weight: 500;
     }
 
     .st-box.done {
@@ -508,29 +630,30 @@
       background: var(--amber-soft);
       border: 1px solid rgba(245, 158, 11, 0.35);
       border-radius: 12px;
-      padding: 14px 16px;
-      font-size: 13.5px;
+      padding: 13px 15px;
+      font-size: 13.2px;
       color: var(--ink);
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: flex-start;
     }
 
     /* DIFF COMPARISON GRID */
     .diff-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: 16px;
     }
 
     .diff-card {
       border: 1.5px solid var(--border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       background: var(--surface-2);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      min-width: 0;
     }
 
     .diff-card.v2-active {
@@ -540,61 +663,85 @@
     }
 
     .line-items {
-      margin-top: 14px;
+      margin-top: 12px;
       border-top: 1px solid var(--border);
     }
 
     .line-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
-      padding: 10px 0;
+      padding: 9px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 13.5px;
+      font-size: 13.2px;
+    }
+
+    .line-item > span {
+      min-width: 0;
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .line-item > strong {
+      flex-shrink: 0;
+      white-space: nowrap;
+      text-align: right;
     }
 
     .line-item.added {
       background: var(--amber-soft);
-      margin: 4px -10px;
-      padding: 9px 10px;
+      margin: 4px -8px;
+      padding: 8px;
       border-radius: 9px;
       border-bottom: none;
       font-weight: 600;
     }
 
-    .total-strip {
-      margin-top: 14px;
-      padding-top: 12px;
+    .delta-badges {
+      margin-top: 12px;
       display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .total-strip {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: baseline;
+      gap: 6px;
     }
 
     .total-price {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
       color: var(--ink);
+      white-space: nowrap;
     }
 
     /* BUTTONS */
     .btn-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 18px;
+      gap: 10px;
+      margin-top: 16px;
     }
 
     .btn {
       border: 1px solid transparent;
       border-radius: 11px;
-      padding: 11px 18px;
-      font-size: 13.8px;
+      padding: 10px 16px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 7px;
       transition: all 0.18s ease;
       font-family: inherit;
     }
@@ -620,6 +767,12 @@
     }
     .btn-rose-outline:hover { background: var(--rose-soft); }
 
+    .btn-rose-solid {
+      background: var(--rose);
+      color: #fff;
+      border-color: var(--rose);
+    }
+
     .btn-ghost {
       background: var(--surface);
       border-color: var(--border-strong);
@@ -630,8 +783,8 @@
     /* REJECT REASON DRAWER */
     .reject-drawer {
       display: none;
-      margin-top: 18px;
-      padding: 18px;
+      margin-top: 16px;
+      padding: 15px;
       border-radius: 14px;
       background: var(--rose-soft);
       border: 1.5px solid rgba(225, 29, 72, 0.35);
@@ -646,23 +799,23 @@
 
     .reason-chip {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
       background: var(--surface);
       border: 1.5px solid var(--border);
       cursor: pointer;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
     }
-    .reason-chip input { accent-color: var(--rose); }
+    .reason-chip input { accent-color: var(--rose); margin-top: 3px; flex-shrink: 0; }
 
     /* RESULT BANNERS */
     .hero-state {
-      border-radius: 16px;
-      padding: 22px;
-      margin-bottom: 20px;
+      border-radius: 15px;
+      padding: 18px;
+      margin-bottom: 18px;
     }
     .hero-state.approved {
       background: var(--emerald-soft);
@@ -675,18 +828,19 @@
 
     .option-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
     .option-card {
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       cursor: pointer;
       text-align: left;
+      font-family: inherit;
       transition: all 0.18s ease;
     }
     .option-card:hover {
@@ -695,30 +849,150 @@
       box-shadow: var(--shadow-sm);
     }
 
+    .next-feedback {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--emerald-soft);
+      border: 1.5px solid var(--emerald);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--emerald);
+    }
+    .next-feedback.show { display: block; }
+
     /* UX ANNOTATION FOOTER */
     .ux-spec-note {
-      margin-top: 20px;
-      padding: 12px 16px;
+      margin-top: 18px;
+      padding: 11px 14px;
       border-radius: 12px;
       background: var(--surface-2);
       border: 1px dashed var(--border-strong);
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ==================== MOBILE FRAME OVERRIDES (412px PHONE MOCKUP) ==================== */
+    .device-stage.mobile-frame .window-bar {
+      padding: 8px 12px;
       gap: 8px;
+    }
+    .device-stage.mobile-frame .traffic-lights,
+    .device-stage.mobile-frame .https-tag {
+      display: none;
+    }
+    .device-stage.mobile-frame .address-pill {
+      padding: 5px 9px;
+      font-size: 11px;
+    }
+    .device-stage.mobile-frame .screen-chip {
+      font-size: 10px;
+      padding: 4px 7px;
+    }
+    .device-stage.mobile-frame .window-content {
+      padding: 14px;
+    }
+    .device-stage.mobile-frame .app-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 9px;
+      padding-bottom: 13px;
+      margin-bottom: 14px;
+    }
+    .device-stage.mobile-frame .screen-h1 {
+      font-size: 18px;
+    }
+    .device-stage.mobile-frame .screen-desc {
+      font-size: 12.4px;
+    }
+    .device-stage.mobile-frame .pill {
+      font-size: 11px;
+      padding: 4px 9px;
+      align-self: flex-start;
+    }
+    .device-stage.mobile-frame .ticket-card,
+    .device-stage.mobile-frame .diff-card {
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .device-stage.mobile-frame .ticket-model {
+      font-size: 14.5px;
+    }
+    .device-stage.mobile-frame .stepper-row {
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 12px 0;
+    }
+    .device-stage.mobile-frame .st-box {
+      padding: 8px 9px;
+      font-size: 11.4px;
+    }
+    .device-stage.mobile-frame .callout-alert {
+      padding: 11px 12px;
+      font-size: 12.2px;
+    }
+    .device-stage.mobile-frame .diff-grid,
+    .device-stage.mobile-frame .option-cards {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .device-stage.mobile-frame .line-item {
+      font-size: 12.3px;
+      gap: 8px;
+    }
+    .device-stage.mobile-frame .line-item.added {
+      margin: 4px -6px;
+      padding: 7px;
+    }
+    .device-stage.mobile-frame .total-price {
+      font-size: 17px;
+    }
+    .device-stage.mobile-frame .btn-row {
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 13px;
+    }
+    .device-stage.mobile-frame .btn {
+      width: 100%;
+      padding: 10px 13px;
+      font-size: 12.8px;
+    }
+    .device-stage.mobile-frame .hero-state {
+      padding: 14px;
+    }
+    .device-stage.mobile-frame .ux-spec-note {
+      flex-direction: column;
+      padding: 10px 12px;
+      font-size: 11.4px;
     }
 
     /* OVERVIEW BLUEPRINT MODE */
     .blueprint-grid {
       display: none;
-      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+      gap: 20px;
     }
     .blueprint-grid.open { display: grid; }
-    @media (max-width: 640px) {
-      .blueprint-grid { grid-template-columns: 1fr; }
+
+    /* REAL MOBILE VIEWPORT MEDIA QUERIES */
+    @media (max-width: 720px) {
+      .studio-bar { padding: 10px 12px; }
+      .brand-sub { display: none; }
+      .segmented { width: 100%; justify-content: center; }
+      .seg-btn { flex: 1 1 45%; font-size: 12px; padding: 7px 8px; }
+      .flow-dock { padding: 10px 12px; }
+      .flow-sep { display: none; }
+      .flow-node { flex: 1 1 auto; justify-content: flex-start; font-size: 12px; }
+      .window-content { padding: 14px; }
+      .traffic-lights, .https-tag { display: none; }
+      .stepper-row { grid-template-columns: 1fr 1fr; }
+      .btn-row { flex-direction: column; }
+      .btn-row .btn { width: 100%; }
     }
   </style>
 </head>
@@ -726,8 +1000,8 @@
   <header class="studio-bar">
     <div class="studio-bar-inner">
       <div class="brand-cluster">
-        <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
         </div>
         <div>
           <div class="brand-title jakarta">
@@ -738,23 +1012,23 @@
         </div>
       </div>
 
-      <div class="segmented">
-        <button class="seg-btn active" id="btnModeDesktop" onclick="setStudioMode('desktop')">
+      <div class="segmented" role="tablist">
+        <button type="button" class="seg-btn active" id="btnModeDesktop" data-action="set-mode" data-mode="desktop">
           ✨ Hi-Fi Prototip
         </button>
-        <button class="seg-btn" id="btnModeWire" onclick="setStudioMode('wireframe')">
+        <button type="button" class="seg-btn" id="btnModeWire" data-action="set-mode" data-mode="wireframe">
           ✏️ Wireframe Chizma
         </button>
-        <button class="seg-btn" id="btnModeMobile" onclick="setStudioMode('mobile')">
+        <button type="button" class="seg-btn" id="btnModeMobile" data-action="set-mode" data-mode="mobile">
           📱 Mobil Maket
         </button>
-        <button class="seg-btn" id="btnModeBlueprint" onclick="setStudioMode('blueprint')">
+        <button type="button" class="seg-btn" id="btnModeBlueprint" data-action="set-mode" data-mode="blueprint">
           📐 4 ta Sxema Xaritasi
         </button>
       </div>
 
       <div class="right-tools">
-        <button class="icon-btn" onclick="toggleTheme()" title="Mavzuni almashtirish (Kun / Tun)" id="themeBtn">🌙</button>
+        <button type="button" class="icon-btn" data-action="toggle-theme" title="Mavzuni almashtirish (Kun / Tun)" id="themeBtn">🌙</button>
         <a class="cta-app-link" href="./index.html">
           Ishlaydigan Ilova
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -767,37 +1041,43 @@
     <!-- INTERACTIVE FLOW NAVIGATION -->
     <nav class="flow-dock" id="flowDock">
       <div class="flow-nodes">
-        <button class="flow-node active" id="pill-1" onclick="goToScreen('screen-1')">
+        <button type="button" class="flow-node active" id="pill-1" data-action="go-screen" data-screen="screen-1">
           <span class="node-num">01</span> Buyurtmalar kabineti
         </button>
         <span class="flow-sep">→</span>
-        <button class="flow-node" id="pill-2" onclick="goToScreen('screen-2')">
-          <span class="node-num">02</span> Smeta v1 vs v2 taqqoslash
+        <button type="button" class="flow-node" id="pill-2" data-action="go-screen" data-screen="screen-2">
+          <span class="node-num">02</span> Smeta v1 vs v2
         </button>
         <span class="flow-sep">→</span>
-        <button class="flow-node" id="pill-3a" onclick="goToScreen('screen-3a')">
+        <button type="button" class="flow-node" id="pill-3a" data-action="go-screen" data-screen="screen-3a">
           <span class="node-num">3A</span> Qabul holati
         </button>
         <span class="flow-sep">/</span>
-        <button class="flow-node" id="pill-3b" onclick="goToScreen('screen-3b')">
-          <span class="node-num">3B</span> Rad etish va keyingi amal
+        <button type="button" class="flow-node" id="pill-3b" data-action="go-screen" data-screen="screen-3b">
+          <span class="node-num">3B</span> Rad etish
         </button>
       </div>
-      <button class="btn btn-ghost" style="padding:7px 13px;font-size:12.5px;" onclick="resetPrototype()">↺ Oqimni qayta boshlash</button>
+      <button type="button" class="btn btn-ghost" style="padding:7px 13px;font-size:12.5px;" data-action="reset-proto">↺ Qayta boshlash</button>
     </nav>
 
     <!-- INTERACTIVE STAGE -->
     <div class="device-stage" id="deviceStage">
       <div class="mockup-window">
+        <div class="phone-status-bar" aria-hidden="true">
+          <span>09:41</span>
+          <span class="phone-island"></span>
+          <span>5G · 100%</span>
+        </div>
+
         <div class="window-bar">
           <div class="traffic-lights">
             <span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span>
           </div>
           <div class="address-pill mono">
-            <span id="wireframeUrl">https://techfix.uz/cabinet/orders</span>
-            <span style="color:var(--emerald);font-weight:700;">🔒 HTTPS</span>
+            <span class="address-url" id="wireframeUrl">https://techfix.uz/cabinet/orders</span>
+            <span class="https-tag">🔒 HTTPS</span>
           </div>
-          <span class="screen-chip mono" id="screenIndicator">EKRAN 01 / RO‘YXAT</span>
+          <span class="screen-chip mono" id="screenIndicator">EKRAN 01</span>
         </div>
 
         <div class="window-content">
@@ -807,57 +1087,58 @@
               <div>
                 <div class="eyebrow">Mijoz Shaxsiy Kabineti · Azizov Jasur</div>
                 <h1 class="screen-h1">Qurilmalarim va ta’mir holati</h1>
-                <p class="screen-desc">Servis markaziga qo‘ng‘iroq qilmasdan smeta versiyalari, narx va tayyor bo‘lish vaqtini kuzating.</p>
+                <p class="screen-desc">Smeta versiyalari, narx va tayyor bo‘lish muddatini onlayn kuzating.</p>
               </div>
-              <span class="pill pill-amber"><span class="pulse-dot"></span> 1 ta yangi smeta tasdiq kutmoqda</span>
+              <span class="pill pill-amber"><span class="pulse-dot"></span> 1 ta smeta tasdiq kutmoqda</span>
             </div>
 
             <div class="ticket-card featured">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <div style="width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;">📱</div>
-                  <div>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                      <span class="mono" style="font-size:12.5px;font-weight:700;color:var(--brand);">#ORD-101</span>
-                      <strong style="font-size:16.5px;">iPhone 14 Pro · 256 GB Space Black</strong>
+              <div class="ticket-top">
+                <div class="ticket-id-group">
+                  <div class="device-avatar brand">📱</div>
+                  <div class="ticket-title-wrap">
+                    <div class="ticket-title-row">
+                      <span class="mono" style="font-size:12px;font-weight:700;color:var(--brand);">#ORD-101</span>
+                      <strong class="ticket-model">iPhone 14 Pro · 256 GB</strong>
                     </div>
-                    <div style="font-size:13px;color:var(--muted);">Shikoyat: Ekran darz ketgan va korpus qizib quvvat tez tushib ketyapti</div>
+                    <div class="ticket-sub">Shikoyat: Ekran darz ketgan va korpus qizib quvvat tez tushyapti</div>
                   </div>
                 </div>
-                <span class="pill pill-amber">Qo‘shimcha Smeta v2 kutilmoqda</span>
+                <span class="pill pill-amber">Smeta v2 kutilmoqda</span>
               </div>
 
               <div class="stepper-row">
-                <div class="st-box done">✓ 1. Qabul qilindi<div style="font-size:11px;opacity:0.8;margin-top:2px;">09:00 · Kvitansiya ochildi</div></div>
-                <div class="st-box done">✓ 2. Smeta v1 tasdiqlandi<div style="font-size:11px;opacity:0.8;margin-top:2px;">1 200 000 so‘m (Ekran)</div></div>
-                <div class="st-box current">⚡ 3. Yangi Smeta v2<div style="font-size:11px;opacity:0.85;margin-top:2px;">Mijoz qarori kutilmoqda</div></div>
-                <div class="st-box">4. Ta’mir va topshirish<div style="font-size:11px;color:var(--muted);margin-top:2px;">Kafolat taloni bilan</div></div>
+                <div class="st-box done">✓ 1. Qabul qilindi<small>09:00 · Kvitansiya</small></div>
+                <div class="st-box done">✓ 2. Smeta v1<small>1 200 000 so‘m</small></div>
+                <div class="st-box current">⚡ 3. Smeta v2<small>Qaror kutilmoqda</small></div>
+                <div class="st-box">4. Ta’mir &amp; kafolat<small>Topshirish bosqichi</small></div>
               </div>
 
               <div class="callout-alert">
-                <span style="font-size:18px;">🔬</span>
+                <span style="font-size:17px;flex-shrink:0;">🔬</span>
                 <div>
-                  <strong>Usta diagnostika xabari (Karimov Anvar):</strong>
-                  Korpus ochilganda ona platadagi <em>Charging IC</em> quvvat mikrosxemasida qisqa tutashuv topildi. Sizning roziligingizsiz hech qanday qo‘shimcha xarajat qilinmaydi — yangilangan Smeta v2 ni ko‘rib chiqing.
+                  <strong>Usta xabari (Karimov Anvar):</strong>
+                  Korpus ochilganda ona platadagi <em>Charging IC</em> mikrosxemasida qisqa tutashuv aniqlandi. Roziligingizsiz qo‘shimcha xarajat qilinmaydi.
                 </div>
               </div>
 
               <div class="btn-row">
-                <button class="btn btn-brand" onclick="goToScreen('screen-2')">
-                  Smeta v1 va v2 ni yonma-yon solishtirish
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <button type="button" class="btn btn-brand" data-action="go-screen" data-screen="screen-2">
+                  Smeta v1 va v2 ni solishtirish →
                 </button>
               </div>
             </div>
 
-            <div class="ticket-card" style="margin-top:14px;opacity:0.88;">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <div style="width:40px;height:40px;border-radius:10px;background:var(--emerald-soft);color:var(--emerald);display:flex;align-items:center;justify-content:center;">💻</div>
-                  <div>
-                    <span class="mono" style="font-size:12px;color:var(--muted);">#ORD-089</span>
-                    <strong style="margin-left:6px;">Dell XPS 13 OLED Noutbuk</strong>
-                    <div style="font-size:12.5px;color:var(--muted);">Sovutish tizimi profilaktikasi · Topshirilgan: 10.10.2026</div>
+            <div class="ticket-card" style="margin-top:12px;opacity:0.9;">
+              <div class="ticket-top">
+                <div class="ticket-id-group">
+                  <div class="device-avatar emerald">💻</div>
+                  <div class="ticket-title-wrap">
+                    <div class="ticket-title-row">
+                      <span class="mono" style="font-size:12px;color:var(--muted);">#ORD-089</span>
+                      <strong class="ticket-model">Dell XPS 13 OLED</strong>
+                    </div>
+                    <div class="ticket-sub">Sovutish profilaktikasi · Topshirilgan: 10.10.2026</div>
                   </div>
                 </div>
                 <span class="pill pill-emerald">✓ Yakunlangan · 250 000 so‘m</span>
@@ -865,8 +1146,8 @@
             </div>
 
             <div class="ux-spec-note">
-              <span><strong>1-Ekran Sxemasi (Ro‘yxat va kuzatuv):</strong> Foydalanuvchi oqimining boshlang‘ich nuqtasi.</span>
-              <span class="mono">Oqim: 01 Ro‘yxat → 02 Smeta taqqoslash</span>
+              <span><strong>1-Ekran Sxemasi:</strong> Ro‘yxat va joriy holat kuzatuvi.</span>
+              <span class="mono">01 Ro‘yxat → 02 Smeta Diff</span>
             </div>
           </section>
 
@@ -874,35 +1155,35 @@
           <section class="screen" id="screen-2">
             <div class="app-header">
               <div>
-                <div class="eyebrow">Buyurtma #ORD-101 · Smeta Versiyalari Diff Studiyasi</div>
-                <h1 class="screen-h1">Smeta v1 va Smeta v2 ni solishtirish</h1>
-                <p class="screen-desc">Narx va muddatdagi har bir o‘zgarish shaffof ajratib ko‘rsatilgan — tasdiqlang yoki sabab ko‘rsatib rad eting.</p>
+                <div class="eyebrow">Buyurtma #ORD-101 · Smeta Diff</div>
+                <h1 class="screen-h1">Smeta v1 va Smeta v2 taqqoslash</h1>
+                <p class="screen-desc">Narx va muddat farqi ajratilgan — tasdiqlang yoki sabab bilan rad eting.</p>
               </div>
-              <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="goToScreen('screen-1')">← Ro‘yxatga qaytish</button>
+              <button type="button" class="btn btn-ghost" style="padding:7px 12px;font-size:12.5px;" data-action="go-screen" data-screen="screen-1">← Ro‘yxat</button>
             </div>
 
             <div class="diff-grid">
               <!-- V1 CARD -->
               <div class="diff-card">
                 <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span class="jakarta" style="font-weight:800;font-size:16px;">Smeta v1 · Dastlabki</span>
-                    <span class="pill pill-emerald">✓ Tasdiqlangan (10:05)</span>
+                  <div class="card-head-row">
+                    <span class="jakarta" style="font-weight:800;font-size:15.5px;">Smeta v1 · Dastlabki</span>
+                    <span class="pill pill-emerald">✓ Tasdiqlangan</span>
                   </div>
-                  <p style="font-size:13px;color:var(--muted);margin-top:6px;">Tashqi diagnostika: Singan OLED ekran modulini almashtirish.</p>
+                  <p style="font-size:12.6px;color:var(--muted);margin-top:6px;">Singan OLED ekran modulini almashtirish.</p>
                   <div class="line-items">
                     <div class="line-item">
-                      <span>Original OLED ekran moduli (iPhone 14 Pro)</span>
+                      <span>Original OLED ekran moduli</span>
                       <strong class="mono">1 050 000 so‘m</strong>
                     </div>
                     <div class="line-item">
-                      <span>Displeyni almashtirish va germetik yig‘ish</span>
+                      <span>Displeyni o‘rnatish va yig‘ish</span>
                       <strong class="mono">150 000 so‘m</strong>
                     </div>
                   </div>
                 </div>
                 <div class="total-strip">
-                  <span style="font-size:13px;color:var(--muted);">⏱ Muddat: <strong>24 soat</strong></span>
+                  <span style="font-size:12.5px;color:var(--muted);">⏱ Muddat: <strong>24 soat</strong></span>
                   <div class="total-price mono">1 200 000 so‘m</div>
                 </div>
               </div>
@@ -910,37 +1191,37 @@
               <!-- V2 CARD -->
               <div class="diff-card v2-active">
                 <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <span class="jakarta" style="font-weight:800;font-size:16px;color:var(--brand);">Smeta v2 · Yangilangan taklif</span>
+                  <div class="card-head-row">
+                    <span class="jakarta" style="font-weight:800;font-size:15.5px;color:var(--brand);">Smeta v2 · Yangi taklif</span>
                     <span class="pill pill-brand">⚡ Qaror kutilmoqda</span>
                   </div>
-                  <p style="font-size:13px;color:var(--muted);margin-top:6px;">Qo‘shimcha nosozlik: Ona platadagi Charging IC mikrosxemasi ta’miri.</p>
+                  <p style="font-size:12.6px;color:var(--muted);margin-top:6px;">Qo‘shimcha nosozlik: Charging IC mikrosxemasi ta’miri.</p>
                   <div class="line-items">
                     <div class="line-item">
-                      <span>Original OLED ekran moduli (iPhone 14 Pro)</span>
+                      <span>Original OLED ekran moduli</span>
                       <strong class="mono">1 050 000 so‘m</strong>
                     </div>
                     <div class="line-item">
-                      <span>Displeyni almashtirish va germetik yig‘ish</span>
+                      <span>Displeyni o‘rnatish va yig‘ish</span>
                       <strong class="mono">150 000 so‘m</strong>
                     </div>
                     <div class="line-item added">
-                      <span>+ Quvvat kontrolleri mikrosxemasi (Charging IC)</span>
+                      <span>+ Charging IC mikrosxemasi</span>
                       <strong class="mono">+300 000 so‘m</strong>
                     </div>
                     <div class="line-item added">
-                      <span>+ BGA mikro-kavsharlash va sinov stendi</span>
+                      <span>+ BGA kavsharlash va sinov</span>
                       <strong class="mono">+150 000 so‘m</strong>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;">
-                    <span class="pill pill-amber">Narx farqi: +450 000 so‘m</span>
-                    <span class="pill pill-amber">Muddat farqi: +12 soat (Jami 36s)</span>
+                  <div class="delta-badges">
+                    <span class="pill pill-amber">+450 000 so‘m</span>
+                    <span class="pill pill-amber">+12 soat (Jami 36s)</span>
                   </div>
                   <div class="total-strip">
-                    <span style="font-size:13px;color:var(--muted);">Yangi yakuniy qiymat:</span>
+                    <span style="font-size:12.5px;color:var(--muted);">Yakuniy qiymat:</span>
                     <div class="total-price mono" style="color:var(--brand);">1 650 000 so‘m</div>
                   </div>
                 </div>
@@ -948,50 +1229,46 @@
             </div>
 
             <!-- DECISION CENTER -->
-            <div class="ticket-card" style="margin-top:20px;">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-                <div>
-                  <strong style="font-size:15px;">Biznes qoida (BR-P11): Rasmiy mijoz roziligini tanlang</strong>
-                  <p style="font-size:13px;color:var(--muted);">Tasdiqlasangiz usta darhol Smeta v2 bo‘yicha ishga kirishadi; rad etsangiz sabab yozilib, muqobil yo‘llar ochiladi.</p>
-                </div>
-              </div>
+            <div class="ticket-card" style="margin-top:16px;">
+              <strong style="font-size:14.5px;">Biznes qoida (BR-P11): Mijoz roziligi</strong>
+              <p style="font-size:12.6px;color:var(--muted);margin-top:3px;">Tasdiqlasangiz ta’mir boshlanadi; rad etsangiz muqobil yo‘llar ochiladi.</p>
 
               <div class="btn-row">
-                <button class="btn btn-emerald" onclick="approvePrototype()">
+                <button type="button" class="btn btn-emerald" data-action="approve-proto">
                   ✓ Smeta v2 ni Tasdiqlash · 1 650 000 so‘m
                 </button>
-                <button class="btn btn-rose-outline" onclick="toggleRejectPanel()">
+                <button type="button" class="btn btn-rose-outline" data-action="toggle-reject">
                   ✕ Smeta v2 ni Rad etish
                 </button>
               </div>
 
               <div class="reject-drawer" id="protoRejectBox">
-                <strong style="font-size:14px;color:var(--rose);">Smeta v2 ni rad etish sababini belgilang:</strong>
+                <strong style="font-size:13.5px;color:var(--rose);">Rad etish sababini tanlang:</strong>
                 <div class="reason-options">
                   <label class="reason-chip">
-                    <input type="radio" name="protoReason" value="Qo‘shimcha +450 000 so‘m xarajat shaxsiy budjetimdan yuqori" checked />
-                    <span>Qo‘shimcha +450 000 so‘m xarajat shaxsiy budjetimdan yuqori</span>
+                    <input type="radio" name="protoReason" value="Qo‘shimcha +450 000 so‘m xarajat budjetimdan yuqori" checked />
+                    <span>Qo‘shimcha +450 000 so‘m xarajat budjetimdan yuqori</span>
                   </label>
                   <label class="reason-chip">
-                    <input type="radio" name="protoReason" value="Qo‘shimcha +12 soat kutish muddati uzoq, telefon tezroq kerak" />
-                    <span>Qo‘shimcha +12 soat kutish muddati uzoq, telefon tezroq kerak</span>
+                    <input type="radio" name="protoReason" value="Qo‘shimcha +12 soat kutish muddati uzoq" />
+                    <span>Qo‘shimcha +12 soat kutish muddati uzoq</span>
                   </label>
                   <label class="reason-chip">
-                    <input type="radio" name="protoReason" value="Hozircha faqat birinchi smetadagi ekran almashtirilsa yetarli" />
-                    <span>Hozircha faqat birinchi smetadagi ekran almashtirilsa yetarli</span>
+                    <input type="radio" name="protoReason" value="Faqat Smeta v1 (ekran almashtirish) yetarli" />
+                    <span>Faqat Smeta v1 (ekran almashtirish) yetarli</span>
                   </label>
                 </div>
-                <div class="btn-row" style="margin-top:14px;">
-                  <button class="btn btn-rose-outline" style="background:var(--rose);color:#fff;border-color:var(--rose);" onclick="submitRejectPrototype()">
-                    Rad etishni tasdiqlash va keyingi amallarni ko‘rish →
+                <div class="btn-row" style="margin-top:12px;">
+                  <button type="button" class="btn btn-rose-solid" data-action="submit-reject">
+                    Rad etishni tasdiqlash →
                   </button>
                 </div>
               </div>
             </div>
 
             <div class="ux-spec-note">
-              <span><strong>2-Ekran Sxemasi (Amal shakli):</strong> Versiyalar farqi va ikki tomonlama qaror nuqtasi.</span>
-              <span class="mono">Oqim: Tasdiq → 3A | Rad etish → 3B</span>
+              <span><strong>2-Ekran Sxemasi:</strong> Versiyalar farqi va qaror nuqtasi.</span>
+              <span class="mono">Tasdiq → 3A | Rad etish → 3B</span>
             </div>
           </section>
 
@@ -1000,48 +1277,48 @@
             <div class="app-header">
               <div>
                 <div class="eyebrow">Tasdiqlash Kvitansiyasi · #ORD-101</div>
-                <h1 class="screen-h1">Smeta v2 qabul qilindi — Ta’mir davom etmoqda</h1>
-                <p class="screen-desc">Roziligingiz elektron jurnalga muhrlandi va Usta Karimov Anvar ta’mirlashni davom ettirmoqda.</p>
+                <h1 class="screen-h1">Smeta v2 qabul qilindi</h1>
+                <p class="screen-desc">Roziligingiz qayd etildi va Usta Karimov Anvar ta’mirni davom ettirmoqda.</p>
               </div>
               <span class="pill pill-emerald"><span class="pulse-dot"></span> TA’MIR JARAYONIDA</span>
             </div>
 
             <div class="hero-state approved">
-              <div style="font-size:18px;font-weight:800;color:var(--emerald);margin-bottom:6px;">
+              <div style="font-size:16.5px;font-weight:800;color:var(--emerald);margin-bottom:5px;">
                 ✓ Smeta v2 muvaffaqiyatli tasdiqlandi!
               </div>
-              <p style="font-size:14px;color:var(--ink-2);">
-                Yakuniy kelishilgan summa <strong class="mono">1 650 000 so‘m</strong> etib belgilandi (Smeta v1 arxivlandi). Qurilma tayyor bo‘lishi bilan kabinetda bildirishnoma chiqadi.
+              <p style="font-size:13.2px;color:var(--ink-2);">
+                Yakuniy kelishilgan summa <strong class="mono">1 650 000 so‘m</strong> etib belgilandi (Smeta v1 arxivlandi).
               </p>
             </div>
 
             <div class="diff-grid">
               <div class="ticket-card">
-                <strong style="font-size:15px;">Yakuniy tasdiqlangan shartnoma ma’lumotlari</strong>
+                <strong style="font-size:14.5px;">Yakuniy shartnoma ma’lumotlari</strong>
                 <div class="line-items">
-                  <div class="line-item"><span>Amaldagi smeta versiyasi</span><strong>Smeta v2 (Tasdiqlangan)</strong></div>
-                  <div class="line-item"><span>Yakuniy kelishilgan narx</span><strong class="mono" style="color:var(--emerald);">1 650 000 so‘m</strong></div>
-                  <div class="line-item"><span>Tayyor bo‘lish muddati</span><strong>36 soat (Ertaga 21:00 gacha)</strong></div>
-                  <div class="line-item"><span>Servis kafolati</span><strong>6 oy rasmiy kafolat</strong></div>
+                  <div class="line-item"><span>Amaldagi smeta</span><strong>Smeta v2</strong></div>
+                  <div class="line-item"><span>Kelishilgan narx</span><strong class="mono" style="color:var(--emerald);">1 650 000 so‘m</strong></div>
+                  <div class="line-item"><span>Tayyor bo‘lish</span><strong>36 soat</strong></div>
+                  <div class="line-item"><span>Servis kafolati</span><strong>6 oy</strong></div>
                 </div>
               </div>
 
               <div class="ticket-card" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
-                  <strong style="font-size:15px;">Prototip sinov yo‘llari</strong>
-                  <p style="font-size:13.5px;color:var(--muted);margin-top:8px;">
-                    Qabul yo‘li muvaffaqiyatli tekshirildi. Endi 2-ekranga qaytib <strong>Rad etish va keyingi muqobil amal tanlash</strong> yo‘lini ham bosib ko‘rishingiz mumkin.
+                  <strong style="font-size:14.5px;">Keyingi sinov</strong>
+                  <p style="font-size:13px;color:var(--muted);margin-top:6px;">
+                    Qabul yo‘li tekshirildi. 2-ekranga qaytib <strong>Rad etish</strong> yo‘lini ham sinab ko‘rishingiz mumkin.
                   </p>
                 </div>
                 <div class="btn-row">
-                  <button class="btn btn-brand" onclick="goToScreen('screen-1')">← Kabinet ro‘yxatiga qaytish</button>
-                  <button class="btn btn-ghost" onclick="goToScreen('screen-2')">Rad etish yo‘lini sinab ko‘rish</button>
+                  <button type="button" class="btn btn-brand" data-action="go-screen" data-screen="screen-1">← Kabinet ro‘yxati</button>
+                  <button type="button" class="btn btn-ghost" data-action="go-screen" data-screen="screen-2">Rad etishni sinash</button>
                 </div>
               </div>
             </div>
 
             <div class="ux-spec-note">
-              <span><strong>3A-Ekran Sxemasi (Qabul natijasi):</strong> Tasdiqlangan holat, muddat va kelishilgan narx kvitansiyasi.</span>
+              <span><strong>3A-Ekran Sxemasi:</strong> Qabul natijasi va elektron kvitansiya.</span>
               <span class="mono">Status: IN_PROGRESS</span>
             </div>
           </section>
@@ -1051,52 +1328,52 @@
             <div class="app-header">
               <div>
                 <div class="eyebrow">Qaror Qaydnomasi · #ORD-101</div>
-                <h1 class="screen-h1">Smeta v2 rad etildi — Keyingi amalni tanlang</h1>
-                <p class="screen-desc">Biznes qoidaga muvofiq tasdiqlanmagan qo‘shimcha ish darhol bloklandi va sizga aniq yechim yo‘llari taqdim etildi.</p>
+                <h1 class="screen-h1">Smeta v2 rad etildi</h1>
+                <p class="screen-desc">Tasdiqlanmagan qo‘shimcha ish bloklandi — quyidagi muqobil yo‘ldan birini tanlang.</p>
               </div>
-              <span class="pill pill-rose">✕ QO‘SHIMCHA SMETA RAD ETILDI</span>
+              <span class="pill pill-rose">✕ SMETA RAD ETILDI</span>
             </div>
 
             <div class="hero-state rejected">
-              <div style="font-size:17.5px;font-weight:800;color:var(--rose);margin-bottom:6px;">
-                ✕ Qo‘shimcha +450 000 so‘mlik xarajat to‘xtatildi
+              <div style="font-size:16px;font-weight:800;color:var(--rose);margin-bottom:5px;">
+                ✕ Qo‘shimcha +450 000 so‘m to‘xtatildi
               </div>
-              <p style="font-size:14px;color:var(--ink-2);">
-                <strong>Qayd etilgan rad etish sababi:</strong>
-                <span id="protoDisplayedReason" style="font-weight:700;">«Qo‘shimcha +450 000 so‘m xarajat shaxsiy budjetimdan yuqori»</span>
+              <p style="font-size:13.2px;color:var(--ink-2);">
+                <strong>Sabab:</strong>
+                <span id="protoDisplayedReason" style="font-weight:700;">«Qo‘shimcha +450 000 so‘m xarajat budjetimdan yuqori»</span>
               </p>
             </div>
 
-            <h3 style="font-size:16px;margin-bottom:4px;">Jarayon to‘xtab qolmasligi uchun keyingi amalni tanlang:</h3>
-            <p style="font-size:13px;color:var(--muted);">Quyidagi interaktiv kartochkalardan birini bosing:</p>
+            <h3 style="font-size:15px;margin-bottom:3px;">Keyingi amalni tanlang:</h3>
+            <p style="font-size:12.5px;color:var(--muted);">Interaktiv kartochkalardan birini bosing:</p>
 
             <div class="option-cards">
-              <button class="option-card" onclick="selectNextAction('Faqat avval tasdiqlangan Smeta v1 (1 200 000 so‘m — OLED ekran almashtirish) bo‘yicha ishni davom ettirish tanlandi.')">
-                <span class="pill pill-brand" style="margin-bottom:8px;">1-MUQOBIL YO‘L · TAVSIYA ETILADI</span>
-                <div class="jakarta" style="font-weight:800;font-size:15.5px;color:var(--ink);">Faqat Smeta v1 bo‘yicha davom ettirish</div>
-                <p style="font-size:13px;color:var(--muted);margin-top:6px;">
-                  Qo‘shimcha mikrosxema ta’mirisiz, avval kelishilgan <strong>1 200 000 so‘m</strong> evaziga faqat OLED ekran almashtiriladi.
+              <button type="button" class="option-card" data-action="select-next" data-next-text="Faqat avval tasdiqlangan Smeta v1 (1 200 000 so‘m — OLED ekran almashtirish) bo‘yicha ishni davom ettirish tanlandi.">
+                <span class="pill pill-brand" style="margin-bottom:8px;">1-YO‘L · TAVSIYA ETILADI</span>
+                <div class="jakarta" style="font-weight:800;font-size:15px;color:var(--ink);">Faqat Smeta v1 da davom etish</div>
+                <p style="font-size:12.5px;color:var(--muted);margin-top:5px;">
+                  Qo‘shimcha mikrosxemasiz, kelishilgan <strong>1 200 000 so‘m</strong> ga faqat OLED ekran almashtiriladi.
                 </p>
               </button>
 
-              <button class="option-card" onclick="selectNextAction('Ta’mirdan to‘liq voz kechildi. Qurilmangiz bugun soat 18:00 da servis qabulxonasida topshirishga tayyorlanadi.')">
-                <span class="pill pill-amber" style="margin-bottom:8px;">2-MUQOBIL YO‘L · BEKOR QILISH</span>
-                <div class="jakarta" style="font-weight:800;font-size:15.5px;color:var(--ink);">Ta’mirdan voz kechish va olib ketish</div>
-                <p style="font-size:13px;color:var(--muted);margin-top:6px;">
-                  Barcha ishlarni bekor qilib, qurilmani dastlabki holatida servis qabulxonasidan olib ketish vaqtini belgilash.
+              <button type="button" class="option-card" data-action="select-next" data-next-text="Ta’mirdan voz kechildi. Qurilma bugun soat 18:00 da servis qabulxonasida topshiriladi.">
+                <span class="pill pill-amber" style="margin-bottom:8px;">2-YO‘L · BEKOR QILISH</span>
+                <div class="jakarta" style="font-weight:800;font-size:15px;color:var(--ink);">Ta’mirdan voz kechish</div>
+                <p style="font-size:12.5px;color:var(--muted);margin-top:5px;">
+                  Ishni bekor qilib, qurilmani dastlabki holatida servis qabulxonasidan olib ketish.
                 </p>
               </button>
             </div>
 
-            <div id="nextActionFeedback" style="display:none;margin-top:16px;padding:14px 18px;border-radius:12px;background:var(--emerald-soft);border:1.5px solid var(--emerald);font-weight:700;color:var(--emerald);"></div>
+            <div id="nextActionFeedback" class="next-feedback"></div>
 
             <div class="btn-row">
-              <button class="btn btn-ghost" onclick="goToScreen('screen-2')">← Smeta taqqoslash ekraniga qaytish</button>
-              <button class="btn btn-ghost" onclick="goToScreen('screen-1')">1-Ekranga qaytish</button>
+              <button type="button" class="btn btn-ghost" data-action="go-screen" data-screen="screen-2">← Smeta taqqoslash</button>
+              <button type="button" class="btn btn-ghost" data-action="go-screen" data-screen="screen-1">1-Ekranga qaytish</button>
             </div>
 
             <div class="ux-spec-note">
-              <span><strong>3B-Ekran Sxemasi (Rad etish holati):</strong> Sabab aniq ko‘rsatilgan va keyingi amallar interaktiv bog‘langan.</span>
+              <span><strong>3B-Ekran Sxemasi:</strong> Sabab va keyingi muqobil amallar.</span>
               <span class="mono">Status: ESTIMATE_REJECTED</span>
             </div>
           </section>
@@ -1108,109 +1385,6 @@
     <section class="blueprint-grid" id="overviewGrid"></section>
   </main>
 
-  <script>
-    const SCREEN_META = {
-      'screen-1': { pill: 'pill-1', url: 'https://techfix.uz/cabinet/orders', tag: 'EKRAN 01 / RO‘YXAT' },
-      'screen-2': { pill: 'pill-2', url: 'https://techfix.uz/cabinet/orders/ORD-101/compare', tag: 'EKRAN 02 / SMETA DIFF' },
-      'screen-3a': { pill: 'pill-3a', url: 'https://techfix.uz/cabinet/orders/ORD-101/approved', tag: 'EKRAN 03A / QABUL' },
-      'screen-3b': { pill: 'pill-3b', url: 'https://techfix.uz/cabinet/orders/ORD-101/rejected', tag: 'EKRAN 03B / RAD ETISH' }
-    };
-
-    function toggleTheme() {
-      const root = document.documentElement;
-      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
-    }
-
-    function goToScreen(screenId) {
-      if (document.getElementById('overviewGrid').classList.contains('open')) {
-        setStudioMode('desktop');
-      }
-      document.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
-      document.querySelectorAll('.flow-node').forEach((el) => el.classList.remove('active'));
-      document.getElementById(screenId).classList.add('active');
-      const meta = SCREEN_META[screenId];
-      if (meta) {
-        document.getElementById(meta.pill).classList.add('active');
-        document.getElementById('wireframeUrl').textContent = meta.url;
-        document.getElementById('screenIndicator').textContent = meta.tag;
-      }
-    }
-
-    function toggleRejectPanel() {
-      document.getElementById('protoRejectBox').classList.toggle('open');
-    }
-
-    function approvePrototype() {
-      goToScreen('screen-3a');
-    }
-
-    function submitRejectPrototype() {
-      const checked = document.querySelector('input[name="protoReason"]:checked');
-      const reason = checked ? checked.value : 'Qo‘shimcha xarajat budjetdan yuqori';
-      document.getElementById('protoDisplayedReason').textContent = '«' + reason + '»';
-      document.getElementById('nextActionFeedback').style.display = 'none';
-      goToScreen('screen-3b');
-    }
-
-    function selectNextAction(text) {
-      const box = document.getElementById('nextActionFeedback');
-      box.textContent = '✓ Keyingi amal rasmiylashtirildi: ' + text;
-      box.style.display = 'block';
-    }
-
-    function resetPrototype() {
-      document.getElementById('protoRejectBox').classList.remove('open');
-      document.getElementById('nextActionFeedback').style.display = 'none';
-      goToScreen('screen-1');
-    }
-
-    function setStudioMode(mode) {
-      const stage = document.getElementById('deviceStage');
-      const overview = document.getElementById('overviewGrid');
-      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-
-      if (mode === 'blueprint') {
-        document.getElementById('btnModeBlueprint').classList.add('active');
-        stage.style.display = 'none';
-        overview.innerHTML = '';
-        ['screen-1', 'screen-2', 'screen-3a', 'screen-3b'].forEach((id) => {
-          const clone = document.getElementById(id).cloneNode(true);
-          clone.classList.add('active');
-          clone.removeAttribute('id');
-          const win = document.createElement('div');
-          win.className = 'mockup-window';
-          win.innerHTML = `
-            <div class="window-bar">
-              <div class="traffic-lights"><span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span></div>
-              <span class="screen-chip mono">${SCREEN_META[id].tag}</span>
-            </div>
-          `;
-          const content = document.createElement('div');
-          content.className = 'window-content';
-          content.appendChild(clone);
-          win.appendChild(content);
-          overview.appendChild(win);
-        });
-        overview.classList.add('open');
-      } else {
-        overview.classList.remove('open');
-        stage.style.display = 'block';
-        document.documentElement.removeAttribute('data-fidelity');
-        if (mode === 'mobile') {
-          document.getElementById('btnModeMobile').classList.add('active');
-          stage.classList.add('mobile-frame');
-        } else if (mode === 'wireframe') {
-          document.getElementById('btnModeWire').classList.add('active');
-          stage.classList.remove('mobile-frame');
-          document.documentElement.setAttribute('data-fidelity', 'wireframe');
-        } else {
-          document.getElementById('btnModeDesktop').classList.add('active');
-          stage.classList.remove('mobile-frame');
-        }
-      }
-    }
-  </script>
+  <script src="./js/prototype.js"></script>
 </body>
 </html>

@@ -77,8 +77,21 @@ function createStore(options = {}) {
   return { loadOrders, saveOrders, resetOrders };
 }
 
+function deriveFallbackSecret() {
+  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+    const seed = [
+      process.env.VERCEL_PROJECT_ID || 'p11-techfix',
+      process.env.VERCEL_ORG_ID || 'dcoderbaza',
+      process.env.VERCEL_ENV || 'production',
+      'p11-hmac-v120'
+    ].join(':');
+    return crypto.createHash('sha256').update(seed).digest('hex');
+  }
+  return crypto.randomBytes(32).toString('hex');
+}
+
 function createTokenManager(secret) {
-  const signingSecret = secret || process.env.P11_AUTH_SECRET || crypto.randomBytes(32).toString('hex');
+  const signingSecret = secret || process.env.P11_AUTH_SECRET || deriveFallbackSecret();
   const revokedJtis = new Set();
 
   function sign(user) {
@@ -170,6 +183,43 @@ function sendJson(res, statusCode, data, extraHeaders = {}) {
 }
 
 function readJsonBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (Buffer.isBuffer(req.body)) {
+      if (req.body.length > MAX_BODY_BYTES) {
+        const err = new Error("So'rov hajmi ruxsat etilgan 32 KB chegaradan oshdi.");
+        err.statusCode = 413;
+        return Promise.reject(err);
+      }
+      const text = req.body.toString('utf8').trim();
+      if (!text) return Promise.resolve({});
+      try {
+        return Promise.resolve(SecurityPolicy.sanitizeObject(JSON.parse(text)));
+      } catch {
+        const err = new Error("Noto'g'ri JSON formati yuborildi.");
+        err.statusCode = 400;
+        return Promise.reject(err);
+      }
+    }
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+        const err = new Error("So'rov hajmi ruxsat etilgan 32 KB chegaradan oshdi.");
+        err.statusCode = 413;
+        return Promise.reject(err);
+      }
+      if (!req.body.trim()) return Promise.resolve({});
+      try {
+        return Promise.resolve(SecurityPolicy.sanitizeObject(JSON.parse(req.body)));
+      } catch {
+        const err = new Error("Noto'g'ri JSON formati yuborildi.");
+        err.statusCode = 400;
+        return Promise.reject(err);
+      }
+    }
+    if (typeof req.body === 'object') {
+      return Promise.resolve(SecurityPolicy.sanitizeObject(req.body));
+    }
+  }
+
   return new Promise((resolve, reject) => {
     let raw = '';
     let aborted = false;
@@ -250,7 +300,10 @@ function createRequestHandler(options = {}) {
       return res.end();
     }
 
-    const clientIp = req.socket?.remoteAddress || '127.0.0.1';
+    const forwardedFor = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const clientIp = forwardedFor || req.socket?.remoteAddress || '127.0.0.1';
+    const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+    const secureAttr = isHttps ? '; Secure' : '';
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
 
@@ -270,6 +323,8 @@ function createRequestHandler(options = {}) {
           status: 'ok',
           projectCode: 'P11',
           version: '1.2.0',
+          runtime: process.env.VERCEL ? 'vercel-serverless' : 'node-http',
+          storage: options.inMemory ? 'in-memory' : 'file-json',
           security: ['HMAC-SHA256', 'Salted-SHA256', 'RBAC', 'IDOR-Guard', 'CSP', 'RateLimit'],
           timestamp: new Date().toISOString()
         });
@@ -290,7 +345,7 @@ function createRequestHandler(options = {}) {
         }
         const token = tokens.sign(result.user);
         logSecurityEvent('AUTH_SUCCESS', result.user.login, `${result.user.role} tizimga kirdi`);
-        const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict`;
+        const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict${secureAttr}`;
         return sendJson(
           res,
           200,
@@ -329,7 +384,7 @@ function createRequestHandler(options = {}) {
           res,
           200,
           { accepted: true, message: 'Tizimdan muvaffaqiyatli chiqildi.' },
-          { 'Set-Cookie': 'p11_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict' }
+          { 'Set-Cookie': `p11_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict${secureAttr}` }
         );
       }
 

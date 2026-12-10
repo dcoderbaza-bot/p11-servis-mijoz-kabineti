@@ -12,6 +12,7 @@ const filesToCheck = [
   'backend/server.js',
   'api/index.js',
   'js/app.js',
+  'js/prototype.js',
   'tests/estimatePolicy.test.js',
   'tests/api.test.js',
   'tests/security.test.js'

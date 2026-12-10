@@ -503,7 +503,7 @@ h1, h2, h3, .jakarta {
 /* ==================== KPI & ANALYTICS DASHBOARD ==================== */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -850,7 +850,7 @@ h1, h2, h3, .jakarta {
 /* SMETA CARDS */
 .compare-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 14px;
   margin-top: 12px;
 }
@@ -1146,4 +1146,75 @@ h1, h2, h3, .jakarta {
   border: 1px solid var(--border);
   font-size: 12.2px;
   margin-top: 6px;
+}
+
+/* MOBILE RESPONSIVE POLISH */
+.box-head,
+.est-footer {
+  flex-wrap: wrap;
+}
+
+.est-table td:last-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 9px 12px;
+  }
+
+  .main-wrap {
+    margin: 12px auto 36px;
+    padding: 0 12px;
+  }
+
+  .nav-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .nav-btn {
+    padding: 5px 9px;
+    font-size: 11.8px;
+  }
+
+  .auth-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  .card {
+    padding: 15px 14px;
+    border-radius: 15px;
+  }
+
+  .seg-tabs {
+    width: 100%;
+  }
+
+  .seg-tab {
+    flex: 1 1 46%;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12.2px;
+  }
+
+  .split-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tech-select-wrap {
+    min-width: 100%;
+  }
+
+  .btn-group .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .cred-chip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
 }
