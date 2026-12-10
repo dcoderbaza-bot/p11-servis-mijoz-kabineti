@@ -7,12 +7,14 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..');
 const filesToCheck = [
   'src/domain/estimatePolicy.js',
+  'src/security/securityPolicy.js',
   'data/seedOrders.js',
   'backend/server.js',
   'api/index.js',
   'js/app.js',
   'tests/estimatePolicy.test.js',
-  'tests/api.test.js'
+  'tests/api.test.js',
+  'tests/security.test.js'
 ];
 
 for (const rel of filesToCheck) {

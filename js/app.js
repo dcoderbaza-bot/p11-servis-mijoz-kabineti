@@ -1,29 +1,70 @@
 /**
- * P11 — TechFix Servis Mijoz Kabineti (Modern SaaS Edition)
- * REST API (Node.js Backend) mavjud bo'lsa u orqali ishlaydi,
- * statik hostingda (GitHub Pages) esa aynan o'sha EstimatePolicy moduli + LocalStorage orqali ishlaydi.
+ * P11 — TechFix Servis Kabineti (v1.2.0 Cyber-Hardened SaaS Edition)
+ * - Alohida Mijoz va Usta login/parol autentifikatsiyasi (RBAC + IDOR + Separation of Duties)
+ * - Strict CSP (script-src 'self' — inline onclick yo'q, to'liq event delegation)
+ * - XSS himoyasi (escapeHtml + textContent) va Brute-Force qalqoni (5/60s)
+ * - Boyitilgan Analitik Dashboard (moliya, konversiya, SLA, qismlar vs ish haqi, ustalar yuklamasi)
  */
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'p11_techfix_orders_v1';
+  const STORAGE_KEY = 'p11_techfix_orders_v2';
+  const SESSION_KEY = 'p11_techfix_session_v2';
   const THEME_KEY = 'p11_techfix_theme';
+
+  const esc = window.SecurityPolicy.escapeHtml;
+  const localLoginGuard = window.SecurityPolicy.createLoginGuard();
+
+  // Demo sinov uchun tezkor to'ldirish ma'lumotlari (faqat login UI yordamchisi)
+  const DEMO_SHORTCUTS = {
+    MIJOZ: [
+      { label: 'Azizov Jasur · #ORD-101 (iPhone 14 Pro)', login: 'jasur', pass: 'Mijoz#101' },
+      { label: 'Rahimova Madina · #ORD-102 (ASUS VivoBook)', login: 'madina', pass: 'Mijoz#102' },
+      { label: 'Tursunov Sardor · #ORD-103 (MacBook Air M2)', login: 'sardor', pass: 'Mijoz#103' }
+    ],
+    USTA: [
+      { label: 'Usta Karimov Anvar · Bosh diagnostika ustasi', login: 'usta', pass: 'Usta#2026' }
+    ]
+  };
+
   let apiOnline = false;
+  let authToken = null;
+  let currentUser = null;
+  let authTabRole = 'MIJOZ';
+  let activeStaffTab = 'dashboard';
   let allOrders = [];
   let orders = [];
   let selectedOrderId = 'ORD-101';
   let activeFilter = 'ALL';
   let searchQuery = '';
+  const localSecurityEvents = [];
+
+  function recordLocalSecEvent(type, actor, detail) {
+    localSecurityEvents.unshift({
+      at: new Date().toISOString(),
+      type,
+      actor: actor || 'ANONIM',
+      detail
+    });
+    if (localSecurityEvents.length > 20) localSecurityEvents.length = 20;
+  }
 
   function formatMoney(amount) {
     if (amount == null || Number.isNaN(Number(amount))) return '—';
-    return Number(amount).toLocaleString('ru-RU') + " so'm";
+    return Number(amount).toLocaleString('ru-RU') + ' so‘m';
+  }
+
+  function formatShortMoney(amount) {
+    const n = Number(amount) || 0;
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + ' mln so‘m';
+    if (n >= 1_000) return Math.round(n / 1_000) + ' ming so‘m';
+    return n + ' so‘m';
   }
 
   function formatTime(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
+    if (Number.isNaN(d.getTime())) return String(iso);
     return d.toLocaleString('uz-UZ', {
       day: '2-digit',
       month: '2-digit',
@@ -38,14 +79,24 @@
     return 'QX';
   }
 
+  // XSS-safe toast (faqat textContent ishlatiladi!)
   function showToast(message, isError) {
-    const el = document.getElementById('toastBanner');
-    el.innerHTML = `
-      <span>${isError ? '✕ ' : '✓ '}${message}</span>
-      <button onclick="document.getElementById('toastBanner').className='toast-banner'" style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;">✕</button>
-    `;
-    el.className = 'toast-banner show ' + (isError ? 'err' : 'ok');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const banner = document.getElementById('toastBanner');
+    const txt = document.getElementById('toastText');
+    if (!banner || !txt) return;
+    txt.textContent = (isError ? '✕ ' : '✓ ') + String(message || '');
+    banner.className = 'toast-banner show ' + (isError ? 'err' : 'ok');
+  }
+
+  function hideToast() {
+    const banner = document.getElementById('toastBanner');
+    if (banner) banner.className = 'toast-banner';
+  }
+
+  function authHeaders(extra = {}) {
+    const h = { ...extra };
+    if (authToken) h.Authorization = `Bearer ${authToken}`;
+    return h;
   }
 
   function enrichLocalOrder(order) {
@@ -65,9 +116,7 @@
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore storage error
-    }
+    } catch {}
     const seed = window.SeedOrders.getInitialOrders();
     saveLocalStore(seed);
     return seed;
@@ -76,8 +125,59 @@
   function saveLocalStore(data) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {}
+  }
+
+  function saveSession(user, token) {
+    currentUser = user;
+    authToken = token || null;
+    try {
+      sessionStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({
+          user,
+          token: authToken,
+          exp: Date.now() + window.SecurityPolicy.SESSION_TTL_MS
+        })
+      );
+    } catch {}
+  }
+
+  function clearSession() {
+    currentUser = null;
+    authToken = null;
+    allOrders = [];
+    orders = [];
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {}
+  }
+
+  async function restoreSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.user || !parsed.exp || parsed.exp < Date.now()) {
+        clearSession();
+        return false;
+      }
+      authToken = parsed.token || null;
+      if (apiOnline) {
+        const res = await fetch('./api/auth/me', { headers: authHeaders() });
+        if (!res.ok) {
+          clearSession();
+          return false;
+        }
+        const data = await res.json();
+        currentUser = data.user;
+        return true;
+      }
+      currentUser = parsed.user;
+      return true;
     } catch {
-      // ignore storage error
+      clearSession();
+      return false;
     }
   }
 
@@ -85,26 +185,168 @@
     const badge = document.getElementById('engineBadge');
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 1200);
+      const timer = setTimeout(() => controller.abort(), 1100);
       const res = await fetch('./api/health', { signal: controller.signal });
       clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
         if (data && data.projectCode === 'P11') {
           apiOnline = true;
-          badge.textContent = '● Node.js REST API Faol';
+          badge.textContent = '● REST API';
           badge.classList.add('api');
           return;
         }
       }
-    } catch {
-      // Static mode (GitHub Pages)
-    }
+    } catch {}
     apiOnline = false;
-    badge.textContent = '● BR-P11 Web Engine Faol';
+    badge.textContent = '● Web Engine';
     badge.classList.remove('api');
   }
 
+  // ==================== AUTH UI ====================
+  function renderDemoShortcuts() {
+    const box = document.getElementById('demoCredButtons');
+    if (!box) return;
+    const list = DEMO_SHORTCUTS[authTabRole] || [];
+    box.innerHTML = list
+      .map(
+        (c) => `
+        <button type="button" class="cred-chip" data-action="fill-cred" data-login="${esc(c.login)}" data-pass="${esc(c.pass)}">
+          <span>${esc(c.label)}</span>
+          <span class="mono muted-sm">${esc(c.login)} / ${esc(c.pass)}</span>
+        </button>
+      `
+      )
+      .join('');
+  }
+
+  function setAuthRoleTab(role) {
+    authTabRole = role === 'USTA' ? 'USTA' : 'MIJOZ';
+    document.querySelectorAll('.auth-role-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.authRole === authTabRole);
+    });
+    const loginEl = document.getElementById('loginInput');
+    const passEl = document.getElementById('passwordInput');
+    if (loginEl) loginEl.placeholder = authTabRole === 'USTA' ? 'usta' : 'jasur';
+    if (loginEl) loginEl.value = '';
+    if (passEl) passEl.value = '';
+    const errBox = document.getElementById('authErrorBox');
+    if (errBox) errBox.hidden = true;
+    renderDemoShortcuts();
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault();
+    const login = document.getElementById('loginInput').value.trim();
+    const password = document.getElementById('passwordInput').value;
+    const errBox = document.getElementById('authErrorBox');
+    errBox.hidden = true;
+
+    let result;
+    if (apiOnline) {
+      const res = await fetch('./api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password })
+      });
+      result = await res.json();
+      if (!res.ok) {
+        errBox.textContent = result.message || 'Kirish rad etildi.';
+        errBox.hidden = false;
+        return;
+      }
+      saveSession(result.user, result.token);
+    } else {
+      result = await window.SecurityPolicy.verifyCredentials(login, password, localLoginGuard, 'browser');
+      if (!result.accepted) {
+        recordLocalSecEvent(result.code, login, result.message);
+        errBox.textContent = result.message;
+        errBox.hidden = false;
+        return;
+      }
+      recordLocalSecEvent('AUTH_SUCCESS', result.user.login, `${result.user.role} tizimga kirdi`);
+      saveSession(result.user, 'local_webcrypto_session');
+    }
+
+    document.getElementById('passwordInput').value = '';
+    hideToast();
+    activeStaffTab = currentUser.role === 'USTA' ? 'dashboard' : 'orders';
+    activeFilter = 'ALL';
+    searchQuery = '';
+    const sInput = document.getElementById('searchOrderInput');
+    if (sInput) sInput.value = '';
+    await enterWorkspace();
+  }
+
+  async function handleLogout() {
+    if (apiOnline && authToken) {
+      try {
+        await fetch('./api/auth/logout', { method: 'POST', headers: authHeaders() });
+      } catch {}
+    } else if (currentUser) {
+      recordLocalSecEvent('AUTH_LOGOUT', currentUser.login, 'Sessiya yakunlandi');
+    }
+    clearSession();
+    hideToast();
+    updateShellVisibility();
+  }
+
+  function updateShellVisibility() {
+    const authView = document.getElementById('authView');
+    const wsView = document.getElementById('workspaceView');
+    const userBar = document.getElementById('sessionUserBar');
+    const userLbl = document.getElementById('sessionUserLabel');
+    const staffNav = document.getElementById('staffNavBar');
+    const custKpis = document.getElementById('customerKpis');
+    const sidebar = document.getElementById('ordersSidebar');
+    const layout = document.getElementById('ordersLayout');
+
+    if (!currentUser) {
+      authView.hidden = false;
+      wsView.hidden = true;
+      userBar.hidden = true;
+      renderDemoShortcuts();
+      return;
+    }
+
+    authView.hidden = true;
+    wsView.hidden = false;
+    userBar.hidden = false;
+    const roleIcon = currentUser.role === 'USTA' ? '🔧' : '👤';
+    userLbl.textContent = `${roleIcon} ${currentUser.fullName}`;
+
+    if (currentUser.role === 'USTA') {
+      staffNav.hidden = false;
+      custKpis.hidden = true;
+      sidebar.hidden = false;
+      layout.classList.remove('single-col');
+      switchStaffTab(activeStaffTab);
+    } else {
+      staffNav.hidden = true;
+      custKpis.hidden = false;
+      switchStaffTab('orders');
+    }
+  }
+
+  function switchStaffTab(tabName) {
+    if (currentUser && currentUser.role !== 'USTA') {
+      tabName = 'orders';
+    }
+    activeStaffTab = tabName;
+    document.querySelectorAll('.seg-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+    });
+  }
+
+  async function enterWorkspace() {
+    updateShellVisibility();
+    await fetchOrders();
+  }
+
+  // ==================== DATA & FILTERING ====================
   function applyClientFilter() {
     const q = searchQuery.trim().toLowerCase();
     orders = allOrders.filter((o) => {
@@ -116,10 +358,18 @@
         o.deviceModel.toLowerCase().includes(q);
       if (!matchQuery) return false;
       if (activeFilter === 'PENDING') {
-        return o.status === 'WAITING_APPROVAL' || o.status === 'WAITING_REAPPROVAL' || o.status === 'ESTIMATE_REJECTED';
+        return (
+          o.status === 'WAITING_APPROVAL' ||
+          o.status === 'WAITING_REAPPROVAL' ||
+          o.status === 'ESTIMATE_REJECTED'
+        );
       }
       if (activeFilter === 'ACTIVE') {
-        return o.status === 'IN_PROGRESS' || o.status === 'IN_PROGRESS_PARTIAL' || o.status === 'COMPLETED';
+        return (
+          o.status === 'IN_PROGRESS' ||
+          o.status === 'IN_PROGRESS_PARTIAL' ||
+          o.status === 'COMPLETED'
+        );
       }
       return true;
     });
@@ -130,81 +380,369 @@
   }
 
   async function fetchOrders() {
+    if (!currentUser) return;
     if (apiOnline) {
-      const res = await fetch('./api/orders');
+      const res = await fetch('./api/orders', { headers: authHeaders() });
+      if (res.status === 401) {
+        clearSession();
+        updateShellVisibility();
+        return;
+      }
       const data = await res.json();
       allOrders = data.orders || [];
     } else {
-      allOrders = loadLocalStore().map(enrichLocalOrder);
+      allOrders = loadLocalStore()
+        .filter((o) => window.SecurityPolicy.canAccessOrder(currentUser, o))
+        .map(enrichLocalOrder);
     }
+
+    // Mijozda faqat 1 ta buyurtma bo'lsa yon ro'yxatni yashirib ekran toza qilinadi
+    const sidebar = document.getElementById('ordersSidebar');
+    const layout = document.getElementById('ordersLayout');
+    if (currentUser.role === 'MIJOZ' && allOrders.length <= 1) {
+      sidebar.hidden = true;
+      layout.classList.add('single-col');
+    } else {
+      sidebar.hidden = false;
+      layout.classList.remove('single-col');
+    }
+
     applyClientFilter();
     renderAll();
   }
 
   function getSelectedOrder() {
-    return orders.find((o) => o.id === selectedOrderId) || allOrders.find((o) => o.id === selectedOrderId) || allOrders[0] || null;
+    return (
+      orders.find((o) => o.id === selectedOrderId) ||
+      allOrders.find((o) => o.id === selectedOrderId) ||
+      allOrders[0] ||
+      null
+    );
   }
 
-  function renderKpis() {
-    const kpiEl = document.getElementById('kpiStrip');
-    if (!kpiEl) return;
-    const total = allOrders.length;
-    const waiting = allOrders.filter(
-      (o) => o.status === 'WAITING_APPROVAL' || o.status === 'WAITING_REAPPROVAL'
-    ).length;
-    const inWork = allOrders.filter(
-      (o) => o.status === 'IN_PROGRESS' || o.status === 'IN_PROGRESS_PARTIAL' || o.status === 'COMPLETED'
-    ).length;
-    const totalAgreed = allOrders.reduce((acc, o) => acc + (Number(o.agreedPrice) || 0), 0);
+  // ==================== USEFUL ANALYTICS DASHBOARD ====================
+  function computeAnalytics(list) {
+    const total = list.length;
+    let agreedRevenue = 0;
+    let pendingPipeline = 0;
+    let partsTotal = 0;
+    let laborTotal = 0;
+    let durationSum = 0;
+    let durationCount = 0;
+    let approvedEstCount = 0;
+    let decidedEstCount = 0;
+    let phones = 0;
+    let laptops = 0;
 
-    const badge = document.getElementById('pendingCountBadge');
-    if (badge) {
-      badge.textContent = waiting > 0 ? `${waiting} tasdiq kutmoqda` : 'Hammasi ko‘rilgan';
+    const byStage = {
+      registered: 0,
+      waiting: 0,
+      active: 0,
+      rejected: 0,
+      completed: 0
+    };
+    const techMap = new Map();
+
+    for (const o of list) {
+      if (o.deviceType === 'Noutbuk') laptops++;
+      else phones++;
+
+      agreedRevenue += Number(o.agreedPrice) || 0;
+
+      if (o.status === 'REGISTERED') byStage.registered++;
+      else if (o.status === 'WAITING_APPROVAL' || o.status === 'WAITING_REAPPROVAL') byStage.waiting++;
+      else if (o.status === 'IN_PROGRESS' || o.status === 'IN_PROGRESS_PARTIAL') byStage.active++;
+      else if (o.status === 'COMPLETED') byStage.completed++;
+      else byStage.rejected++;
+
+      const latest = o.estimates && o.estimates.length ? o.estimates[o.estimates.length - 1] : null;
+      if (latest) {
+        if (latest.status === 'PENDING') {
+          pendingPipeline += Number(latest.totalPrice) || 0;
+        }
+        durationSum += Number(latest.durationHours) || 0;
+        durationCount++;
+
+        for (const item of latest.items || []) {
+          const cat = String(item.category || '').toLowerCase();
+          if (cat.includes('ish') || cat.includes('xizmat')) {
+            laborTotal += Number(item.price) || 0;
+          } else {
+            partsTotal += Number(item.price) || 0;
+          }
+        }
+      }
+
+      for (const est of o.estimates || []) {
+        if (est.status === 'APPROVED' || est.status === 'SUPERSEDED') {
+          approvedEstCount++;
+          decidedEstCount++;
+        } else if (est.status === 'REJECTED') {
+          decidedEstCount++;
+        }
+      }
+
+      const tName = o.technicianName || 'Usta';
+      const curT = techMap.get(tName) || { name: tName, count: 0, active: 0, revenue: 0 };
+      curT.count++;
+      if (o.status !== 'COMPLETED' && o.status !== 'READY_FOR_PICKUP_UNREPAIRED') curT.active++;
+      curT.revenue += Number(o.agreedPrice) || 0;
+      techMap.set(tName, curT);
     }
+
+    const avgHours = durationCount ? (durationSum / durationCount).toFixed(1) : '0';
+    const approvalRate = decidedEstCount ? Math.round((approvedEstCount / decidedEstCount) * 100) : 100;
+    const avgTicket = total ? Math.round((agreedRevenue + pendingPipeline) / total) : 0;
+    const costBase = partsTotal + laborTotal || 1;
+    const partsPct = Math.round((partsTotal / costBase) * 100);
+    const laborPct = 100 - partsPct;
+
+    return {
+      total,
+      agreedRevenue,
+      pendingPipeline,
+      avgHours,
+      approvalRate,
+      avgTicket,
+      partsTotal,
+      laborTotal,
+      partsPct,
+      laborPct,
+      phones,
+      laptops,
+      byStage,
+      techs: Array.from(techMap.values())
+    };
+  }
+
+  function renderStaffDashboard() {
+    if (!currentUser || currentUser.role !== 'USTA') return;
+    const kpiEl = document.getElementById('dashboardKpis');
+    const widgetsEl = document.getElementById('dashboardWidgets');
+    const countBadge = document.getElementById('staffOrderCount');
+    if (countBadge) countBadge.textContent = String(allOrders.length);
+    if (!kpiEl || !widgetsEl) return;
+
+    const m = computeAnalytics(allOrders);
+    const revShare = m.agreedRevenue + m.pendingPipeline > 0
+      ? Math.round((m.agreedRevenue / (m.agreedRevenue + m.pendingPipeline)) * 100)
+      : 0;
 
     kpiEl.innerHTML = `
       <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Jami servis buyurtmalari</div>
-          <div class="kpi-value jakarta">${total} ta</div>
-          <div class="kpi-sub">Smartfon va noutbuklar</div>
+        <div class="kpi-top">
+          <span class="kpi-label">Tasdiqlangan tushum</span>
+          <span class="status-pill st-IN_PROGRESS">${revShare}% kafolatlangan</span>
         </div>
-        <div class="kpi-icon" style="background:var(--brand-soft);color:var(--brand);">📱</div>
+        <div class="kpi-value mono">${formatShortMoney(m.agreedRevenue)}</div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${revShare}%;background:var(--emerald);"></div></div>
+        <div class="kpi-foot"><span>Kutilayotgan smetalar:</span><strong class="mono">${formatShortMoney(m.pendingPipeline)}</strong></div>
       </div>
+
       <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Mijoz roziligini kutmoqda</div>
-          <div class="kpi-value jakarta" style="color:var(--amber);">${waiting} ta</div>
-          <div class="kpi-sub">Smeta v1 / v2 tasdig‘i</div>
+        <div class="kpi-top">
+          <span class="kpi-label">Smeta tasdiqlanish ulushi</span>
+          <span class="status-pill st-WAITING_APPROVAL">${m.byStage.waiting} ta navbatda</span>
         </div>
-        <div class="kpi-icon" style="background:var(--amber-soft);color:var(--amber);">⚡</div>
+        <div class="kpi-value jakarta">${m.approvalRate}%</div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${m.approvalRate}%;"></div></div>
+        <div class="kpi-foot"><span>O‘rtacha chek:</span><strong class="mono">${formatShortMoney(m.avgTicket)}</strong></div>
       </div>
+
       <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Jarayonda va yakunlangan</div>
-          <div class="kpi-value jakarta" style="color:var(--emerald);">${inWork} ta</div>
-          <div class="kpi-sub">Tasdiqlangan smetalar</div>
+        <div class="kpi-top">
+          <span class="kpi-label">O‘rtacha ta’mir vaqti (SLA)</span>
+          <span class="status-pill st-REGISTERED">${m.total} ta qurilma</span>
         </div>
-        <div class="kpi-icon" style="background:var(--emerald-soft);color:var(--emerald);">✓</div>
+        <div class="kpi-value jakarta">${m.avgHours} soat</div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.min(100, Number(m.avgHours) * 2)}%;background:var(--purple);"></div></div>
+        <div class="kpi-foot"><span>📱 ${m.phones} smartfon</span><span>💻 ${m.laptops} noutbuk</span></div>
       </div>
+
       <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Kelishilgan smeta hajmi</div>
-          <div class="kpi-value mono" style="font-size:17.5px;">${formatMoney(totalAgreed)}</div>
-          <div class="kpi-sub">100% mijoz tasdig‘i bilan</div>
+        <div class="kpi-top">
+          <span class="kpi-label">Smeta tarkibi (Qism / Ish)</span>
+          <span class="status-pill st-IN_PROGRESS">Shaffof narx</span>
         </div>
-        <div class="kpi-icon" style="background:var(--brand-soft);color:var(--brand);">🛡️</div>
+        <div class="kpi-value jakarta">${m.partsPct}% / ${m.laborPct}%</div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${m.partsPct}%;background:var(--amber);"></div></div>
+        <div class="kpi-foot"><span>Qism: ${formatShortMoney(m.partsTotal)}</span><span>Ish: ${formatShortMoney(m.laborTotal)}</span></div>
+      </div>
+    `;
+
+    const pct = (n) => (m.total ? Math.round((n / m.total) * 100) : 0);
+    const techRows = m.techs
+      .map(
+        (t) => `
+        <div class="stat-tile">
+          <div style="font-weight:700;font-size:12.8px;">${esc(t.name)}</div>
+          <div class="muted-sm" style="margin-top:3px;">Faol: <strong>${t.active}</strong> / Jami: ${t.count} · <span class="mono">${formatShortMoney(t.revenue)}</span></div>
+        </div>
+      `
+      )
+      .join('');
+
+    const urgentRows = allOrders
+      .map((o) => {
+        const latest = o.estimates && o.estimates.length ? o.estimates[o.estimates.length - 1] : null;
+        let nextTask = 'Jarayonni kuzatish';
+        let jumpTab = 'orders';
+        if (o.status === 'REGISTERED') {
+          nextTask = 'Smeta v1 kiritish kerak';
+          jumpTab = 'technician';
+        } else if (o.status === 'WAITING_APPROVAL' || o.status === 'WAITING_REAPPROVAL') {
+          nextTask = `Mijoz tasdig‘i kutilmoqda (v${latest ? latest.version : 1})`;
+          jumpTab = 'orders';
+        } else if (o.status === 'IN_PROGRESS' || o.status === 'IN_PROGRESS_PARTIAL') {
+          nextTask = 'Ta’mirni yakunlash mumkin';
+          jumpTab = 'technician';
+        } else if (o.status === 'ESTIMATE_REJECTED') {
+          nextTask = 'Mijoz keyingi amali kutilmoqda';
+          jumpTab = 'orders';
+        } else if (o.status === 'COMPLETED') {
+          nextTask = 'Topshirishga tayyor';
+          jumpTab = 'orders';
+        }
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700;color:var(--brand);">#${esc(o.id)}</td>
+            <td><strong>${esc(o.deviceModel)}</strong><div class="muted-sm">${esc(o.customerName)}</div></td>
+            <td><span class="status-pill st-${esc(o.status)}">${esc(o.statusLabel)}</span></td>
+            <td class="mono">${latest ? formatMoney(latest.totalPrice) : '—'}</td>
+            <td>${esc(nextTask)}</td>
+            <td style="text-align:right;">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="jump-order" data-order-id="${esc(o.id)}" data-jump-tab="${jumpTab}">Ochish →</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    widgetsEl.innerHTML = `
+      <div class="card">
+        <div class="card-title jakarta">
+          <span>Jarayon voronkasi</span>
+          <span class="muted-sm">${m.total} ta buyurtma</span>
+        </div>
+        <div class="metric-list">
+          <div class="metric-row">
+            <div class="metric-row-head"><span>1. Diagnostika navbatida</span><span class="mono">${m.byStage.registered} ta (${pct(m.byStage.registered)}%)</span></div>
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(m.byStage.registered)}%;"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-head"><span>2. Mijoz tasdig‘ini kutmoqda</span><span class="mono">${m.byStage.waiting} ta (${pct(m.byStage.waiting)}%)</span></div>
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(m.byStage.waiting)}%;background:var(--amber);"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-head"><span>3. Ta’mirlash jarayonida</span><span class="mono">${m.byStage.active} ta (${pct(m.byStage.active)}%)</span></div>
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(m.byStage.active)}%;background:var(--emerald);"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-head"><span>4. Tayyor / Yakunlangan</span><span class="mono">${m.byStage.completed} ta (${pct(m.byStage.completed)}%)</span></div>
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(m.byStage.completed)}%;background:var(--purple);"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-row-head"><span>5. Rad etilgan / Voz kechilgan</span><span class="mono">${m.byStage.rejected} ta (${pct(m.byStage.rejected)}%)</span></div>
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(m.byStage.rejected)}%;background:var(--rose);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title jakarta">
+          <span>Ustalar yuklamasi va xarajat nisbati</span>
+          <span class="muted-sm">Jonli kesim</span>
+        </div>
+        <div class="muted-sm">Ehtiyot qismlar (${m.partsPct}%) vs Ish haqi (${m.laborPct}%)</div>
+        <div class="stacked-bar">
+          <div style="width:${m.partsPct}%;background:var(--brand);"></div>
+          <div style="width:${m.laborPct}%;background:var(--emerald);"></div>
+        </div>
+        <div class="split-grid">${techRows}</div>
+      </div>
+
+      <div class="card dash-full">
+        <div class="card-title jakarta">
+          <span>⚡ Tezkor boshqaruv navbati</span>
+          <span class="muted-sm">Har bir qurilma bo‘yicha keyingi aniq amal</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="action-table">
+            <thead>
+              <tr><th>ID</th><th>Qurilma / Mijoz</th><th>Holat</th><th>So‘nggi smeta</th><th>Keyingi amal</th><th></th></tr>
+            </thead>
+            <tbody>${urgentRows}</tbody>
+          </table>
+        </div>
       </div>
     `;
   }
 
+  function renderCustomerDashboard() {
+    if (!currentUser || currentUser.role !== 'MIJOZ') return;
+    const box = document.getElementById('customerKpis');
+    if (!box) return;
+    const order = getSelectedOrder();
+    if (!order) {
+      box.innerHTML = '';
+      return;
+    }
+
+    const progressMap = {
+      REGISTERED: 20,
+      WAITING_APPROVAL: 40,
+      WAITING_REAPPROVAL: 55,
+      ESTIMATE_REJECTED: 50,
+      IN_PROGRESS: 75,
+      IN_PROGRESS_PARTIAL: 75,
+      READY_FOR_PICKUP_UNREPAIRED: 100,
+      COMPLETED: 100
+    };
+    const pct = progressMap[order.status] || 25;
+    const latest = order.estimates && order.estimates.length ? order.estimates[order.estimates.length - 1] : null;
+    const pendingDelta =
+      latest && latest.status === 'PENDING' && latest.priceDelta > 0
+        ? `+${formatShortMoney(latest.priceDelta)} yangi taklif`
+        : 'Qo‘shimcha to‘lov yo‘q';
+
+    box.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Jarayon tayyorligi</span><strong class="mono">${pct}%</strong></div>
+        <div class="kpi-value jakarta" style="font-size:16px;">${esc(order.statusLabel)}</div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%;background:var(--emerald);"></div></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Tasdiqlangan narx</span><span class="muted-sm">${esc(pendingDelta)}</span></div>
+        <div class="kpi-value mono">${order.agreedPrice ? formatMoney(order.agreedPrice) : 'Tasdiqlanmagan'}</div>
+        <div class="kpi-foot"><span>Amaldagi versiya:</span><strong>${order.agreedVersion ? 'Smeta v' + order.agreedVersion : '—'}</strong></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Taxminiy muddat</span><span class="muted-sm">Mas’ul usta</span></div>
+        <div class="kpi-value jakarta">${latest ? latest.durationHours + ' soat' : 'Diagnostika'}</div>
+        <div class="kpi-foot"><span>${esc(order.technicianName)}</span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Kafolat va hujjat</span><span class="status-pill st-IN_PROGRESS">6 oy kafolat</span></div>
+        <div style="margin-top:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">📄 Elektron kvitansiya</button>
+        </div>
+        <div class="kpi-foot"><span>BR-P11 mijoz himoyasi faol</span></div>
+      </div>
+    `;
+  }
+
+  // ==================== ORDERS SIDEBAR & DETAIL ====================
   function renderSidebar() {
     const listEl = document.getElementById('orderList');
     const countLabel = document.getElementById('orderCountLabel');
     if (countLabel) countLabel.textContent = `${orders.length} ta`;
+    if (!listEl) return;
 
     if (!orders.length) {
-      listEl.innerHTML = '<div style="font-size:13.5px;color:var(--muted);padding:12px 4px;">Mos buyurtma topilmadi.</div>';
+      listEl.innerHTML = '<div class="muted-sm" style="padding:10px 2px;">Buyurtma topilmadi.</div>';
       return;
     }
 
@@ -213,17 +751,17 @@
         const isSel = o.id === selectedOrderId ? 'selected' : '';
         const icon = o.deviceType === 'Noutbuk' ? '💻' : '📱';
         const latest = o.estimates && o.estimates.length ? o.estimates[o.estimates.length - 1] : null;
-        const priceHint = latest ? formatMoney(latest.totalPrice) : 'Diagnostika';
+        const priceHint = latest ? formatShortMoney(latest.totalPrice) : 'Diagnostika';
         return `
-          <div class="order-item ${isSel}" onclick="window.App.selectOrder('${o.id}')">
+          <div class="order-item ${isSel}" data-action="select-order" data-order-id="${esc(o.id)}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span class="mono" style="font-size:12.5px;font-weight:800;color:var(--brand);">#${o.id}</span>
-              <span class="status-pill st-${o.status}">${o.statusLabel}</span>
+              <span class="mono" style="font-size:12px;font-weight:800;color:var(--brand);">#${esc(o.id)}</span>
+              <span class="status-pill st-${esc(o.status)}">${esc(o.status === 'WAITING_REAPPROVAL' ? 'Smeta v2' : o.status === 'WAITING_APPROVAL' ? 'Smeta v1' : o.status)}</span>
             </div>
-            <div style="font-size:14.5px;font-weight:700;margin-top:6px;">${icon} ${o.deviceModel}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--muted);">
-              <span>${o.customerName}</span>
-              <strong class="mono" style="color:var(--ink-2);">${priceHint}</strong>
+            <div style="font-size:13.5px;font-weight:700;margin-top:4px;">${icon} ${esc(o.deviceModel)}</div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11.5px;color:var(--muted);">
+              <span>${esc(o.customerName)}</span>
+              <strong class="mono" style="color:var(--ink-2);">${esc(priceHint)}</strong>
             </div>
           </div>
         `;
@@ -233,9 +771,10 @@
 
   function renderCustomerDetail() {
     const container = document.getElementById('customerOrderDetail');
+    if (!container) return;
     const order = getSelectedOrder();
     if (!order) {
-      container.innerHTML = '<div class="card">Buyurtmani tanlang.</div>';
+      container.innerHTML = '<div class="card muted-sm">Buyurtma topilmadi.</div>';
       return;
     }
 
@@ -243,35 +782,34 @@
     const latest = hasEst ? order.estimates[order.estimates.length - 1] : null;
     const isRejected = order.status === 'ESTIMATE_REJECTED';
     const icon = order.deviceType === 'Noutbuk' ? '💻' : '📱';
+    const isCustomer = currentUser && currentUser.role === 'MIJOZ';
 
-    const step1Class = 'done';
-    const step2Class = hasEst ? 'done' : 'active';
-    const step3Class = isRejected
+    const s1 = 'done';
+    const s2 = hasEst ? 'done' : 'active';
+    const s3 = isRejected
       ? 'alert'
       : latest && latest.status === 'PENDING'
       ? 'active'
       : latest && (latest.status === 'APPROVED' || order.status === 'IN_PROGRESS_PARTIAL')
       ? 'done'
       : '';
-    const step4Class =
+    const s4 =
       order.status === 'IN_PROGRESS' || order.status === 'IN_PROGRESS_PARTIAL'
         ? 'active'
         : order.status === 'COMPLETED'
         ? 'done'
         : '';
-    const step5Class = order.status === 'COMPLETED' ? 'done' : '';
+    const s5 = order.status === 'COMPLETED' ? 'done' : '';
 
     let estimatesHtml = '';
     if (!hasEst) {
       estimatesHtml = `
-        <div style="margin-top:14px;padding:18px;background:var(--surface-2);border-radius:14px;border:1.5px dashed var(--border-strong);font-size:13.5px;color:var(--muted);">
-          🔬 Qurilma hozir diagnostika navbatida. Usta birinchi smetani shakllantirishi bilan shu oynada ko‘rinadi.
-        </div>
+        <div class="sod-notice">🔬 Qurilma diagnostika navbatida. Birlamchi smeta tayyorlanmoqda.</div>
       `;
     } else {
       const prevTitles =
         order.estimates.length >= 2
-          ? new Set(order.estimates[0].items.map((i) => i.title))
+          ? new Set(order.estimates[order.estimates.length - 2].items.map((i) => i.title))
           : new Set();
 
       estimatesHtml = `
@@ -285,57 +823,48 @@
                   : est.status === 'REJECTED'
                   ? '<span class="status-pill st-ESTIMATE_REJECTED">✕ Rad etilgan</span>'
                   : est.status === 'SUPERSEDED'
-                  ? '<span class="status-pill st-REGISTERED">Arxivlangan versiya</span>'
-                  : '<span class="status-pill st-WAITING_REAPPROVAL">⚡ Qaror kutilmoqda</span>';
+                  ? '<span class="status-pill st-REGISTERED">Arxiv</span>'
+                  : '<span class="status-pill st-WAITING_REAPPROVAL">⚡ Tasdiq kutilmoqda</span>';
 
               const rows = est.items
                 .map((item) => {
-                  const isNew = est.version > 1 && !prevTitles.has(item.title);
+                  const isNew = est.version === latest.version && est.version > 1 && !prevTitles.has(item.title);
                   return `
                     <tr class="${isNew ? 'new-item' : ''}">
-                      <td>${isNew ? '<span class="new-tag">+YANGI</span>' : ''}${item.title}</td>
+                      <td>${isNew ? '<span class="new-tag">+YANGI</span>' : ''}${esc(item.title)}</td>
                       <td class="mono" style="text-align:right;font-weight:600;">${formatMoney(item.price)}</td>
                     </tr>
                   `;
                 })
                 .join('');
 
-              const deltaNote =
+              const deltaHtml =
                 est.priceDelta > 0
-                  ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
-                      <span class="status-pill st-WAITING_REAPPROVAL">Farq: +${formatMoney(est.priceDelta)}</span>
-                      <span class="status-pill st-WAITING_REAPPROVAL">Muddat: +${est.durationDeltaHours} soat</span>
+                  ? `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                      <span class="status-pill st-WAITING_REAPPROVAL">+${formatMoney(est.priceDelta)}</span>
+                      <span class="status-pill st-WAITING_REAPPROVAL">+${esc(est.durationDeltaHours)} soat</span>
                     </div>`
                   : '';
 
               return `
                 <div class="est-box ${isLatestPending ? 'latest-pending' : ''}">
                   <div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                      <strong class="jakarta" style="font-size:16px;">Smeta v${est.version}</strong>
+                    <div class="box-head">
+                      <strong class="jakarta" style="font-size:15px;">Smeta v${esc(est.version)}</strong>
                       ${badgeHtml}
                     </div>
-                    <div style="font-size:12.8px;color:var(--muted);margin-top:7px;">
-                      <strong>Diagnostika:</strong> ${est.diagnosticNote}
-                    </div>
-                    <table class="est-table">
-                      <thead>
-                        <tr><th>Ishlar va ehtiyot qismlar</th><th style="text-align:right;">Narxi</th></tr>
-                      </thead>
-                      <tbody>
-                        ${rows}
-                      </tbody>
-                    </table>
+                    <div class="muted-sm">${esc(est.diagnosticNote)}</div>
+                    <table class="est-table"><tbody>${rows}</tbody></table>
                   </div>
-                  <div style="margin-top:12px;">
+                  <div style="margin-top:10px;">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                      <span style="font-size:12.5px;color:var(--muted);">⏱ Muddat: <strong>${est.durationHours} soat</strong></span>
-                      <strong class="mono" style="font-size:17.5px;color:var(--ink);">${formatMoney(est.totalPrice)}</strong>
+                      <span class="muted-sm">⏱ ${esc(est.durationHours)} soat</span>
+                      <strong class="mono" style="font-size:16px;">${formatMoney(est.totalPrice)}</strong>
                     </div>
-                    ${deltaNote}
+                    ${deltaHtml}
                     ${
                       est.rejectionReason
-                        ? `<div style="margin-top:8px;font-size:12.5px;color:var(--rose);font-weight:700;">Rad sababi: «${est.rejectionReason}»</div>`
+                        ? `<div style="margin-top:6px;font-size:12px;color:var(--rose);font-weight:600;">Sabab: «${esc(est.rejectionReason)}»</div>`
                         : ''
                     }
                   </div>
@@ -347,79 +876,79 @@
       `;
     }
 
-    let actionPanelHtml = '';
+    let decisionHtml = '';
     if (latest && latest.status === 'PENDING') {
-      actionPanelHtml = `
-        <div class="decision-panel">
-          <div class="jakarta" style="font-weight:800;font-size:16px;color:var(--ink);">
-            ⚖️ Smeta v${latest.version} bo‘yicha mijoz qarorini tasdiqlang
+      if (isCustomer) {
+        decisionHtml = `
+          <div class="decision-panel">
+            <strong class="jakarta" style="font-size:14.5px;">⚖️ Smeta v${esc(latest.version)} bo‘yicha qaroringiz</strong>
+            <div class="btn-group">
+              <button type="button" class="btn btn-success" data-action="approve-est" data-order-id="${esc(order.id)}" data-version="${esc(latest.version)}">
+                ✓ Tasdiqlash · ${formatMoney(latest.totalPrice)}
+              </button>
+              <button type="button" class="btn btn-secondary" style="color:var(--rose);" data-action="toggle-reject">
+                ✕ Rad etish
+              </button>
+            </div>
+            <div id="rejectFormWrap" hidden style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong);">
+              <label class="form-label" for="rejectReasonSelect">Rad etish sababi:</label>
+              <select id="rejectReasonSelect" class="form-control" style="margin-bottom:8px;">
+                <option value="Qo'shimcha xarajat shaxsiy budjetimdan oshib ketdi">Qo‘shimcha xarajat budjetdan yuqori</option>
+                <option value="Qo'shimcha ta'mir muddati uzoq, qurilma tezroq kerak">Muddat uzoq, qurilma tezroq kerak</option>
+                <option value="Faqat dastlabki smetadagi asosiy ish bajarilsa yetarli">Faqat dastlabki smeta ishi yetarli</option>
+              </select>
+              <button type="button" class="btn btn-danger btn-sm" data-action="reject-est" data-order-id="${esc(order.id)}" data-version="${esc(latest.version)}">
+                Rad etishni tasdiqlash →
+              </button>
+            </div>
           </div>
-          <p style="font-size:13px;color:var(--ink-2);margin-top:4px;">
-            Asosiy biznes qoidasi (BR-P11): Sizning roziligingizsiz yangi xarajatlar bo‘yicha ta’mirlash davom ettirilmaydi.
-          </p>
-          <div class="btn-group">
-            <button class="btn btn-success" id="approveEstBtn" onclick="window.App.approveLatest('${order.id}', ${latest.version})">
-              ✓ Smeta v${latest.version} ni Tasdiqlash · ${formatMoney(latest.totalPrice)}
-            </button>
-            <button class="btn btn-secondary" style="color:var(--rose);border-color:rgba(225,29,72,0.4);" onclick="window.App.toggleRejectForm()">
-              ✕ Smeta v${latest.version} ni Rad etish
-            </button>
+        `;
+      } else {
+        decisionHtml = `
+          <div class="sod-notice">
+            🔒 <strong>Majburiyatlar taqsimoti (RBAC):</strong> Smeta v${esc(latest.version)} mijoz (<strong>${esc(order.customerName)}</strong>) hisobidan tasdiqlanishi kutilmoqda. Usta mijoz o‘rniga qaror bera olmaydi.
           </div>
-          <div id="rejectFormWrap" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border-strong);">
-            <label class="form-label" style="color:var(--rose);">Rad etish sababini tanlang (majburiy):</label>
-            <select id="rejectReasonSelect" class="form-control" style="margin-bottom:10px;">
-              <option value="Qo'shimcha xarajat shaxsiy budjetimdan oshib ketdi">Qo'shimcha xarajat shaxsiy budjetimdan oshib ketdi</option>
-              <option value="Qo'shimcha ta'mir muddati uzoq, qurilma tezroq kerak">Qo'shimcha ta'mir muddati uzoq, qurilma tezroq kerak</option>
-              <option value="Hozircha faqat birinchi smetadagi asosiy ishni bajarish yetarli">Hozircha faqat birinchi smetadagi asosiy ishni bajarish yetarli</option>
-            </select>
-            <button class="btn btn-danger" onclick="window.App.rejectLatest('${order.id}', ${latest.version})">
-              Rad etish qarorini tasdiqlash →
-            </button>
-          </div>
-        </div>
-      `;
+        `;
+      }
     } else if (order.status === 'ESTIMATE_REJECTED') {
-      const hasV1 = order.estimates && order.estimates.length > 1;
-      actionPanelHtml = `
-        <div class="followup-panel">
-          <div class="jakarta" style="font-weight:800;font-size:16px;color:var(--rose);">
-            ✕ Smeta v${latest ? latest.version : ''} rad etildi — Keyingi amalni tanlang
+      if (isCustomer) {
+        const hasPrev = order.estimates && order.estimates.some((e, idx) => idx < order.estimates.length - 1 && (e.status === 'APPROVED' || e.status === 'SUPERSEDED'));
+        const prevEst = hasPrev
+          ? order.estimates.slice(0, -1).reverse().find((e) => e.status === 'APPROVED' || e.status === 'SUPERSEDED')
+          : null;
+        decisionHtml = `
+          <div class="followup-panel">
+            <strong class="jakarta" style="font-size:14.5px;color:var(--rose);">✕ Smeta rad etildi — Keyingi amalni tanlang</strong>
+            <div class="btn-group">
+              ${
+                prevEst
+                  ? `<button type="button" class="btn btn-primary" data-action="followup" data-order-id="${esc(order.id)}" data-followup="CONTINUE_V1">
+                      1. Faqat Smeta v${esc(prevEst.version)} (${formatMoney(prevEst.totalPrice)}) bo‘yicha davom etish
+                    </button>`
+                  : `<button type="button" class="btn btn-primary" data-action="followup" data-order-id="${esc(order.id)}" data-followup="REQUEST_ALTERNATIVE">
+                      1. Arzonroq analog qism bilan qayta smeta so‘rash
+                    </button>`
+              }
+              <button type="button" class="btn btn-secondary" data-action="followup" data-order-id="${esc(order.id)}" data-followup="CANCEL_AND_PICKUP">
+                2. Ta’mirdan voz kechish va olib ketish
+              </button>
+            </div>
           </div>
-          <p style="font-size:13.5px;color:var(--ink-2);margin-top:5px;">
-            Sabab qayd etildi: <strong>«${latest ? latest.rejectionReason : ''}»</strong>. Jarayon to‘xtab qolmasligi uchun muqobil yo‘lni tanlang:
-          </p>
-          <div class="btn-group">
-            ${
-              hasV1
-                ? `<button class="btn btn-primary" onclick="window.App.applyFollowUp('${order.id}', 'CONTINUE_V1')">
-                    1. Faqat Smeta v1 (${formatMoney(order.estimates[0].totalPrice)}) bo‘yicha davom ettirish
-                  </button>`
-                : `<button class="btn btn-primary" onclick="window.App.applyFollowUp('${order.id}', 'REQUEST_ALTERNATIVE')">
-                    1. Arzonroq analog ehtiyot qism bilan qayta smeta so‘rash
-                  </button>`
-            }
-            <button class="btn btn-secondary" onclick="window.App.applyFollowUp('${order.id}', 'CANCEL_AND_PICKUP')">
-              2. Ta’mirdan voz kechish va qurilmani olib ketish
-            </button>
-          </div>
-        </div>
-      `;
+        `;
+      } else {
+        decisionHtml = `<div class="sod-notice">⏳ Mijoz smetani rad etgan — mijozning keyingi amal tanlovi kutilmoqda.</div>`;
+      }
     }
 
-    const historyHtml = (order.history || [])
+    const historyRows = (order.history || [])
       .slice()
       .reverse()
       .map(
         (h) => `
         <div class="history-entry">
-          <div class="actor-avatar av-${h.actor}">${actorShort(h.actor)}</div>
-          <div style="flex:1;">
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--muted);font-weight:700;">
-              <span>${h.actor} · ${h.action}</span>
-              <span class="mono">${formatTime(h.at)}</span>
-            </div>
-            <div style="margin-top:3px;color:var(--ink);">${h.detail}</div>
-          </div>
+          <div class="actor-avatar av-${esc(h.actor)}">${actorShort(h.actor)}</div>
+          <div style="flex:1;">${esc(h.detail)}</div>
+          <span class="mono muted-sm">${esc(formatTime(h.at))}</span>
         </div>
       `
       )
@@ -427,91 +956,91 @@
 
     container.innerHTML = `
       <div class="card">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+        <div class="order-head">
           <div>
-            <div class="mono" style="font-size:12px;color:var(--brand);font-weight:800;">KVITANSIYA #${order.id} · SERIYA: ${order.serialNumber}</div>
-            <h2 class="jakarta" style="font-size:22px;margin-top:3px;">${icon} ${order.deviceModel}</h2>
-            <div style="font-size:13.5px;color:var(--muted);margin-top:3px;">
-              <strong>Mijoz:</strong> ${order.customerName} (${order.customerPhone}) · <strong>Mas’ul:</strong> ${order.technicianName}
-            </div>
+            <div class="mono" style="font-size:11.5px;color:var(--brand);font-weight:800;">#${esc(order.id)} · ${esc(order.serialNumber)}</div>
+            <h2 class="jakarta" style="font-size:19px;margin-top:2px;">${icon} ${esc(order.deviceModel)}</h2>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="status-pill st-${order.status}" style="font-size:12.5px;padding:6px 13px;">${order.statusLabel}</span>
-            <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="window.App.openReceiptModal('${order.id}')">📄 Elektron kvitansiya</button>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span class="status-pill st-${esc(order.status)}">${esc(order.statusLabel)}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">📄 Kvitansiya</button>
           </div>
         </div>
 
-        <div class="passport-hero">
-          <div>
-            <div style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;">Mijoz shikoyati</div>
-            <div style="font-size:13.5px;margin-top:3px;">${order.complaint}</div>
-          </div>
-          <div>
-            <div style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;">Amaldagi kelishilgan summa</div>
-            <div class="mono" style="font-size:16px;font-weight:800;margin-top:3px;color:var(--emerald);">
-              ${order.agreedPrice ? `${formatMoney(order.agreedPrice)} (Smeta v${order.agreedVersion})` : 'Hali tasdiqlanmagan'}
-            </div>
-          </div>
+        <div class="order-meta-strip">
+          <span><strong>Mijoz:</strong> ${esc(order.customerName)} (${esc(order.customerPhone)})</span>
+          <span><strong>Shikoyat:</strong> ${esc(order.complaint)}</span>
         </div>
 
         <div class="timeline-steps">
-          <div class="tl-step ${step1Class}">1. Ro‘yxatga olindi</div>
-          <div class="tl-step ${step2Class}">2. Diagnostika &amp; Smeta</div>
-          <div class="tl-step ${step3Class}">3. Mijoz roziligi</div>
-          <div class="tl-step ${step4Class}">4. Ta’mir jarayoni</div>
-          <div class="tl-step ${step5Class}">5. Topshirishga tayyor</div>
+          <div class="tl-step ${s1}">1. Qabul</div>
+          <div class="tl-step ${s2}">2. Smeta</div>
+          <div class="tl-step ${s3}">3. Rozilik</div>
+          <div class="tl-step ${s4}">4. Ta’mir</div>
+          <div class="tl-step ${s5}">5. Tayyor</div>
         </div>
 
-        <h3 class="jakarta" style="font-size:16.5px;margin-top:18px;">Smeta versiyalari va narx o‘zgarishlari</h3>
         ${estimatesHtml}
-        ${actionPanelHtml}
+        ${decisionHtml}
 
-        <h3 class="jakarta" style="font-size:16px;margin-top:24px;">Elektron audit va qarorlar tarixi</h3>
-        <div class="history-list">${historyHtml}</div>
+        <details class="audit-details">
+          <summary class="audit-summary">Audit tarixi (${(order.history || []).length} ta yozuv)</summary>
+          <div class="history-list">${historyRows}</div>
+        </details>
       </div>
     `;
   }
 
+  // ==================== TECHNICIAN PANEL ====================
   function renderTechnicianPanel() {
+    if (!currentUser || currentUser.role !== 'USTA') return;
     const selectEl = document.getElementById('techOrderSelect');
     if (!selectEl) return;
     selectEl.innerHTML = allOrders
       .map(
         (o) =>
-          `<option value="${o.id}" ${o.id === selectedOrderId ? 'selected' : ''}>#${o.id} — ${o.deviceModel} (${o.statusLabel})</option>`
+          `<option value="${esc(o.id)}" ${o.id === selectedOrderId ? 'selected' : ''}>#${esc(o.id)} — ${esc(o.deviceModel)} (${esc(o.customerName)})</option>`
       )
       .join('');
 
     const order = getSelectedOrder();
     const summaryEl = document.getElementById('techOrderSummary');
-    if (!order) {
-      summaryEl.innerHTML = '';
-      return;
-    }
+    const miniList = document.getElementById('techCurrentEstimates');
+    if (!order) return;
+
     const nextVer = (order.estimates ? order.estimates.length : 0) + 1;
-    summaryEl.innerHTML = `
-      <div style="padding:14px 16px;background:var(--surface-2);border-radius:14px;border:1px solid var(--border);margin-bottom:16px;font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-        <div>
-          <strong>Tanlangan qurilma:</strong> <span class="mono">#${order.id}</span> · ${order.deviceModel}
-          <span style="margin-left:8px;" class="status-pill st-${order.status}">${order.statusLabel}</span>
-        </div>
-        <div>Keyingi yuboriladigan versiya: <strong style="color:var(--brand);">Smeta v${nextVer}</strong></div>
-      </div>
-    `;
+    summaryEl.innerHTML = `Holat: <strong>${esc(order.statusLabel)}</strong> · Keyingi: <strong class="mono" style="color:var(--brand);">Smeta v${nextVer}</strong>`;
+
+    if (miniList) {
+      miniList.innerHTML = (order.estimates || []).length
+        ? order.estimates
+            .map(
+              (e) =>
+                `<div class="sec-item" style="display:flex;justify-content:space-between;">
+                  <span><strong>Smeta v${esc(e.version)}</strong> · ${esc(e.status)}</span>
+                  <span class="mono">${formatMoney(e.totalPrice)}</span>
+                </div>`
+            )
+            .join('')
+        : '<div class="sec-item muted-sm">Hali smeta kiritilmagan.</div>';
+    }
   }
 
   function renderAll() {
-    renderKpis();
+    if (!currentUser) return;
+    renderStaffDashboard();
+    renderCustomerDashboard();
     renderSidebar();
     renderCustomerDetail();
     renderTechnicianPanel();
   }
 
-  async function mutateOrder(apiPath, localMutator) {
+  // ==================== MUTATIONS (RBAC ENFORCED) ====================
+  async function mutateOrder(apiPath, actionCode, localMutator) {
     if (apiOnline) {
       const res = await fetch(apiPath.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(apiPath.body)
       });
       const data = await res.json();
@@ -527,380 +1056,487 @@
 
     const rawOrders = loadLocalStore();
     const target = rawOrders.find((o) => o.id === apiPath.orderId);
+    const perm = window.SecurityPolicy.authorizeAction(currentUser, actionCode, target);
+    if (!perm.allowed) {
+      recordLocalSecEvent(perm.code, currentUser?.login, perm.message);
+      showToast(perm.message, true);
+      return;
+    }
+
     const result = localMutator(target, rawOrders);
     if (result.accepted || result.decisionRecorded) {
       saveLocalStore(rawOrders);
+    } else {
+      recordLocalSecEvent(result.code || 'BR_P11_BLOCK', currentUser?.login, result.message);
     }
     showToast(result.message, !result.accepted);
     await fetchOrders();
   }
 
-  window.App = {
-    toggleTheme() {
-      const root = document.documentElement;
-      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
-      try { localStorage.setItem(THEME_KEY, next); } catch {}
-    },
+  function updateLiveTotal() {
+    const p1 = Number(document.getElementById('estItem1Price')?.value) || 0;
+    const p2 = Number(document.getElementById('estItem2Price')?.value) || 0;
+    const el = document.getElementById('liveEstimateTotal');
+    if (el) el.textContent = formatMoney(p1 + p2);
+  }
 
-    setFilter(filterName) {
-      activeFilter = filterName;
-      document.querySelectorAll('.f-chip').forEach((c) => {
-        c.classList.toggle('active', c.dataset.filter === filterName);
+  function fillSampleEstimate() {
+    const order = getSelectedOrder();
+    const isNext = order && order.estimates && order.estimates.length >= 1;
+    if (isNext) {
+      document.getElementById('estDiagNote').value = 'Ichki tekshiruvda quvvat kontrolleri eskirgani aniqlandi.';
+      document.getElementById('estDuration').value = '30';
+      document.getElementById('estItem1Title').value = order.estimates[0].items[0].title;
+      document.getElementById('estItem1Price').value = String(order.estimates[0].items[0].price);
+      document.getElementById('estItem2Title').value = 'Quvvat kontrolleri almashtirish';
+      document.getElementById('estItem2Price').value = '320000';
+    } else {
+      document.getElementById('estDiagNote').value = 'Klaviatura shleyfi oksidlangan, tozalash va almashtirish kerak.';
+      document.getElementById('estDuration').value = '18';
+      document.getElementById('estItem1Title').value = 'Original klaviatura shleyfi';
+      document.getElementById('estItem1Price').value = '450000';
+      document.getElementById('estItem2Title').value = 'Ultratovushli tozalash xizmati';
+      document.getElementById('estItem2Price').value = '200000';
+    }
+    updateLiveTotal();
+  }
+
+  async function submitNewEstimate(event) {
+    event.preventDefault();
+    const orderId = document.getElementById('techOrderSelect').value;
+    selectedOrderId = orderId;
+    const diagnosticNote = window.SecurityPolicy.sanitizeText(document.getElementById('estDiagNote').value, 220);
+    const durationHours = Number(document.getElementById('estDuration').value);
+    const items = [];
+    const t1 = window.SecurityPolicy.sanitizeText(document.getElementById('estItem1Title').value, 100);
+    const p1 = Number(document.getElementById('estItem1Price').value);
+    const t2 = window.SecurityPolicy.sanitizeText(document.getElementById('estItem2Title').value, 100);
+    const p2 = Number(document.getElementById('estItem2Price').value);
+    if (t1) items.push({ title: t1, category: 'Ehtiyot qism', price: p1 });
+    if (t2 && p2 > 0) items.push({ title: t2, category: 'Ish haqi', price: p2 });
+
+    await mutateOrder(
+      {
+        orderId,
+        url: `./api/orders/${orderId}/estimates`,
+        body: { diagnosticNote, durationHours, items }
+      },
+      'CREATE_ESTIMATE',
+      (order) =>
+        window.EstimatePolicy.createEstimateVersion(order, {
+          diagnosticNote,
+          durationHours,
+          items,
+          technicianName: currentUser.fullName
+        })
+    );
+  }
+
+  async function registerOrder(event) {
+    event.preventDefault();
+    const payload = {
+      customerName: window.SecurityPolicy.sanitizeText(document.getElementById('recName').value, 80),
+      customerPhone: window.SecurityPolicy.sanitizeText(document.getElementById('recPhone').value, 30),
+      deviceType: document.getElementById('recType').value === 'Noutbuk' ? 'Noutbuk' : 'Smartfon',
+      deviceModel: window.SecurityPolicy.sanitizeText(document.getElementById('recModel').value, 90),
+      serialNumber: window.SecurityPolicy.sanitizeText(document.getElementById('recSerial').value, 40),
+      complaint: window.SecurityPolicy.sanitizeText(document.getElementById('recComplaint').value, 240)
+    };
+
+    if (apiOnline) {
+      const res = await fetch('./api/orders', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
       });
+      const data = await res.json();
+      showToast(data.message, !res.ok);
+      if (res.ok && data.order) {
+        selectedOrderId = data.order.id;
+        event.target.reset();
+        switchStaffTab('orders');
+      }
+      await fetchOrders();
+      return;
+    }
+
+    const perm = window.SecurityPolicy.authorizeAction(currentUser, 'CREATE_ORDER');
+    if (!perm.allowed) {
+      showToast(perm.message, true);
+      return;
+    }
+    if (!payload.customerName || !payload.customerPhone || !payload.deviceModel || !payload.complaint) {
+      showToast('Barcha majburiy maydonlarni to‘ldiring.', true);
+      return;
+    }
+
+    const raw = loadLocalStore();
+    const nextNum = 101 + raw.length;
+    const now = new Date().toISOString();
+    const newOrder = {
+      id: `ORD-${nextNum}`,
+      ownerLogin: null,
+      ...payload,
+      serialNumber: payload.serialNumber || `SN-${nextNum}`,
+      technicianName: currentUser.fullName,
+      createdAt: now,
+      status: 'REGISTERED',
+      statusLabel: window.EstimatePolicy.ORDER_STATUS_LABELS.REGISTERED,
+      agreedVersion: null,
+      agreedPrice: null,
+      agreedDurationHours: null,
+      estimates: [],
+      history: [
+        {
+          at: now,
+          actor: 'QABUL_XODIMI',
+          action: 'BUYURTMA_OCHILDI',
+          detail: `Qurilma qabul qilindi: ${payload.deviceModel}. Shikoyat: ${payload.complaint}`
+        }
+      ]
+    };
+    raw.unshift(newOrder);
+    saveLocalStore(raw);
+    selectedOrderId = newOrder.id;
+    showToast(`Buyurtma #${newOrder.id} ro‘yxatga olindi.`, false);
+    event.target.reset();
+    switchStaffTab('orders');
+    await fetchOrders();
+  }
+
+  async function resetDemo() {
+    if (apiOnline) {
+      const res = await fetch('./api/reset', { method: 'POST', headers: authHeaders() });
+      const data = await res.json();
+      showToast(data.message, !res.ok);
+    } else {
+      const perm = window.SecurityPolicy.authorizeAction(currentUser, 'CREATE_ORDER');
+      if (!perm.allowed) {
+        showToast(perm.message, true);
+        return;
+      }
+      saveLocalStore(window.SeedOrders.getInitialOrders());
+      showToast('Ma’lumotlar dastlabki holatga tiklandi.', false);
+    }
+    selectedOrderId = 'ORD-101';
+    await fetchOrders();
+  }
+
+  // ==================== MODALS: SECURITY, TESTS (10/10), RECEIPT ====================
+  async function openSecurityModal() {
+    let protections = [
+      'Salted SHA-256 parol xeshlash + Constant-Time solishtirish (ochiq parol yo‘q)',
+      'HMAC-SHA256 imzolangan sessiya tokeni + HttpOnly SameSite=Strict cookie',
+      'RBAC + Separation of Duties (Usta va Mijoz vakolatlari qat’iy ajratilgan)',
+      'IDOR himoyasi (Mijoz boshqa mijoz buyurtmasini ko‘ra olmaydi)',
+      'Brute-Force qalqoni (5 xato urinish -> 60s blokirovka) + IP Rate-Limit',
+      'Strict CSP (script-src \'self\') + XSS escapeHtml + Prototype Pollution filtri'
+    ];
+    let events = localSecurityEvents;
+
+    if (apiOnline && currentUser) {
+      try {
+        const res = await fetch('./api/security/audit', { headers: authHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          protections = data.protections || protections;
+          events = data.events || events;
+        }
+      } catch {}
+    }
+
+    const modal = document.getElementById('appModal');
+    const content = document.getElementById('appModalContent');
+    content.innerHTML = `
+      <div class="box-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:800;">CYBER UNIVERSITY · KIBERXAVFSIZLIK ARXITEKTURASI</div>
+          <h3 class="jakarta" style="font-size:18px;">🛡️ Faol Xavfsizlik Qatlamlari (6 qatlam)</h3>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">✕</button>
+      </div>
+      <div>
+        ${protections.map((p) => `<div class="test-row"><span><strong>✓ FAOL</strong> · ${esc(p)}</span></div>`).join('')}
+      </div>
+      <div style="margin-top:14px;">
+        <strong style="font-size:13px;">Oxirgi xavfsizlik hodisalari:</strong>
+        ${
+          events.length
+            ? events
+                .slice(0, 6)
+                .map(
+                  (e) =>
+                    `<div class="sec-item" style="display:flex;justify-content:space-between;gap:8px;">
+                      <span><strong>${esc(e.type)}</strong> (${esc(e.actor)}): ${esc(e.detail)}</span>
+                      <span class="mono muted-sm">${esc(formatTime(e.at))}</span>
+                    </div>`
+                )
+                .join('')
+            : '<div class="sec-item muted-sm">Sessiya davomida shubhali hodisa qayd etilmadi.</div>'
+        }
+      </div>
+    `;
+    modal.classList.add('open');
+  }
+
+  async function openTestModal() {
+    const P = window.EstimatePolicy;
+    const S = window.SecurityPolicy;
+    const clone = () => JSON.parse(JSON.stringify(window.SeedOrders.getInitialOrders()[0]));
+    const results = [];
+
+    const runCase = async (name, fn) => {
+      const t0 = performance.now();
+      await fn();
+      results.push({ name, ms: (performance.now() - t0).toFixed(2) });
+    };
+
+    await runCase('TEST-01 [QABUL]: Smeta v2 tasdiqlanganda IN_PROGRESS (1 650 000 so‘m)', () => {
+      const o = clone();
+      const r = P.evaluateCustomerDecision(o, { decision: 'APPROVE', version: 2 });
+      if (!r.accepted || o.status !== 'IN_PROGRESS') throw new Error('Fail');
+    });
+
+    await runCase('TEST-02 [RAD ETISH]: Smeta v2 rad etilganda ESTIMATE_REJECTED + CONTINUE_V1', () => {
+      const o = clone();
+      const r = P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 2, reason: 'Budjetdan yuqori' });
+      if (r.code !== 'ESTIMATE_REJECTED' || !r.nextActions.length) throw new Error('Fail');
+    });
+
+    await runCase('TEST-03 [FOLLOW-UP v3+]: Oxirgi tasdiqlangan smeta versiyasi dinamik tiklanadi', () => {
+      const o = clone();
+      P.evaluateCustomerDecision(o, { decision: 'APPROVE', version: 2 });
+      P.createEstimateVersion(o, { diagnosticNote: 'v3', durationHours: 48, items: [{ title: 'Plata', price: 2100000 }] });
+      P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 3, reason: 'Qimmat' });
+      const f = P.applyFollowUpAction(o, 'CONTINUE_V1');
+      if (!f.accepted || o.agreedVersion !== 2 || o.agreedPrice !== 1650000) throw new Error('Fail');
+    });
+
+    await runCase('TEST-04 [409 HIMOYA]: Tasdiqlanmagan smetada usta ishni davom ettira olmaydi', () => {
+      const o = clone();
+      const g = P.advanceRepairStatus(o, 'COMPLETED');
+      if (g.accepted || g.code !== 'ERR_UNAPPROVED_ESTIMATE') throw new Error('Fail');
+    });
+
+    await runCase('TEST-05 [ESKIRGAN VERSIYA]: Smeta v2 borligida v1 ni tasdiqlash rad etiladi', () => {
+      const o = clone();
+      const g = P.evaluateCustomerDecision(o, { decision: 'APPROVE', version: 1 });
+      if (g.accepted || g.code !== 'ERR_OUTDATED_VERSION') throw new Error('Fail');
+    });
+
+    await runCase('TEST-06 [VALIDATSIYA]: Sababsiz rad etish ERR_REASON_REQUIRED bilan to‘xtatiladi', () => {
+      const o = clone();
+      const g = P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 2, reason: '' });
+      if (g.accepted || g.code !== 'ERR_REASON_REQUIRED') throw new Error('Fail');
+    });
+
+    await runCase('SEC-01 [SHA-256 AUTH]: Usta va Mijoz xeshlangan parollari to‘g‘ri tekshiriladi', async () => {
+      const ok = await S.verifyCredentials('usta', 'Usta#2026', S.createLoginGuard(), 't');
+      const bad = await S.verifyCredentials('usta', 'xato', S.createLoginGuard(), 't');
+      if (!ok.accepted || bad.accepted) throw new Error('Fail');
+    });
+
+    await runCase('SEC-02 [RBAC & SoD]: Mijoz smeta tuza olmaydi, Usta mijoz o‘rniga tasdiqlay olmaydi', () => {
+      const o = clone();
+      const p1 = S.authorizeAction({ login: 'jasur', role: 'MIJOZ' }, 'CREATE_ESTIMATE', o);
+      const p2 = S.authorizeAction({ login: 'usta', role: 'USTA' }, 'CUSTOMER_DECISION', o);
+      if (p1.allowed || p2.allowed) throw new Error('Fail');
+    });
+
+    await runCase('SEC-03 [IDOR HIMOYA]: Jasur boshqa mijoz (Madina #ORD-102) buyurtmasini ko‘ra olmaydi', () => {
+      const ord102 = window.SeedOrders.getInitialOrders()[1];
+      const allowed = S.canAccessOrder({ login: 'jasur', role: 'MIJOZ', phone: '+998 90 123 45 67' }, ord102);
+      if (allowed) throw new Error('Fail');
+    });
+
+    await runCase('SEC-04 [BRUTE-FORCE & XSS]: 5 xato parolda 429 blokirovka va XSS teglar tozalanadi', async () => {
+      const g = S.createLoginGuard();
+      let last;
+      for (let i = 0; i < 5; i++) last = await S.verifyCredentials('usta', 'wrong', g, 'ip1');
+      const clean = S.escapeHtml('<script>alert(1)</script>');
+      if (last.status !== 429 || clean.includes('<script>')) throw new Error('Fail');
+    });
+
+    const modal = document.getElementById('appModal');
+    const content = document.getElementById('appModalContent');
+    content.innerHTML = `
+      <div class="box-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:800;">DIK1305 · BIZNES QOIDA VA KIBERXAVFSIZLIK TESTLARI</div>
+          <h3 class="jakarta" style="font-size:18px;">✓ ${results.length} / ${results.length} Avtomatik Test Muvaffaqiyatli</h3>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">✕</button>
+      </div>
+      ${results
+        .map(
+          (r) => `
+        <div class="test-row">
+          <span><strong>✓ PASS</strong> · ${esc(r.name)}</span>
+          <span class="mono" style="font-size:11px;color:var(--emerald);">${esc(r.ms)} ms</span>
+        </div>
+      `
+        )
+        .join('')}
+    `;
+    modal.classList.add('open');
+  }
+
+  function openReceiptModal(orderId) {
+    const order = allOrders.find((o) => o.id === orderId) || getSelectedOrder();
+    if (!order) return;
+    const modal = document.getElementById('appModal');
+    const content = document.getElementById('appModalContent');
+    content.innerHTML = `
+      <div class="box-head" style="border-bottom:1px dashed var(--border-strong);padding-bottom:10px;">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--brand);font-weight:800;">TECHFIX SERVIS MARKAZI · ELEKTRON KVITANSIYA</div>
+          <h3 class="jakarta" style="font-size:19px;">Buyurtma #${esc(order.id)}</h3>
+        </div>
+        <span class="status-pill st-${esc(order.status)}">${esc(order.statusLabel)}</span>
+      </div>
+      <div class="split-grid" style="font-size:12.8px;">
+        <div><strong>Mijoz:</strong> ${esc(order.customerName)}</div>
+        <div><strong>Telefon:</strong> ${esc(order.customerPhone)}</div>
+        <div><strong>Qurilma:</strong> ${esc(order.deviceModel)}</div>
+        <div><strong>Seriya/IMEI:</strong> <span class="mono">${esc(order.serialNumber)}</span></div>
+        <div><strong>Mas’ul usta:</strong> ${esc(order.technicianName)}</div>
+        <div><strong>Kelishilgan narx:</strong> <strong class="mono">${order.agreedPrice ? formatMoney(order.agreedPrice) : 'Tasdiq kutilmoqda'}</strong></div>
+      </div>
+      <div class="sec-item" style="margin-top:12px;">
+        <strong>Shikoyat:</strong> ${esc(order.complaint)}<br/>
+        <strong>Kafolat:</strong> BR-P11 qoidasiga binoan mijoz tasdig‘isiz qo‘shimcha haq olinmaydi.
+      </div>
+      <div class="btn-group" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-primary btn-sm" data-action="print-receipt">🖨️ Chop etish / PDF</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">Yopish</button>
+      </div>
+    `;
+    modal.classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('appModal')?.classList.remove('open');
+  }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {}
+  }
+
+  // ==================== CENTRAL EVENT DELEGATION (STRICT CSP) ====================
+  function bindEvents() {
+    document.addEventListener('click', async (e) => {
+      const modalBackdrop = document.getElementById('appModal');
+      if (e.target === modalBackdrop) {
+        closeModal();
+        return;
+      }
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+
+      if (act === 'toggle-theme') toggleTheme();
+      else if (act === 'close-toast') hideToast();
+      else if (act === 'open-security') await openSecurityModal();
+      else if (act === 'open-tests') await openTestModal();
+      else if (act === 'close-modal') closeModal();
+      else if (act === 'print-receipt') window.print();
+      else if (act === 'logout') await handleLogout();
+      else if (act === 'auth-tab') setAuthRoleTab(btn.dataset.authRole);
+      else if (act === 'toggle-pass') {
+        const inp = document.getElementById('passwordInput');
+        if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+      } else if (act === 'fill-cred') {
+        document.getElementById('loginInput').value = btn.dataset.login || '';
+        document.getElementById('passwordInput').value = btn.dataset.pass || '';
+        document.getElementById('authErrorBox').hidden = true;
+      } else if (act === 'switch-tab') {
+        switchStaffTab(btn.dataset.tab);
+      } else if (act === 'set-filter') {
+        activeFilter = btn.dataset.filter || 'ALL';
+        document.querySelectorAll('.f-chip').forEach((c) => {
+          c.classList.toggle('active', c.dataset.filter === activeFilter);
+        });
+        applyClientFilter();
+        renderAll();
+      } else if (act === 'select-order') {
+        selectedOrderId = btn.dataset.orderId;
+        renderAll();
+      } else if (act === 'jump-order') {
+        selectedOrderId = btn.dataset.orderId;
+        switchStaffTab(btn.dataset.jumpTab || 'orders');
+        renderAll();
+      } else if (act === 'open-receipt') {
+        openReceiptModal(btn.dataset.orderId);
+      } else if (act === 'toggle-reject') {
+        const wrap = document.getElementById('rejectFormWrap');
+        if (wrap) wrap.hidden = !wrap.hidden;
+      } else if (act === 'approve-est') {
+        const orderId = btn.dataset.orderId;
+        const version = Number(btn.dataset.version);
+        await mutateOrder(
+          { orderId, url: `./api/orders/${orderId}/decision`, body: { decision: 'APPROVE', version } },
+          'CUSTOMER_DECISION',
+          (order) => window.EstimatePolicy.evaluateCustomerDecision(order, { decision: 'APPROVE', version })
+        );
+      } else if (act === 'reject-est') {
+        const orderId = btn.dataset.orderId;
+        const version = Number(btn.dataset.version);
+        const reason = document.getElementById('rejectReasonSelect')?.value || '';
+        await mutateOrder(
+          { orderId, url: `./api/orders/${orderId}/decision`, body: { decision: 'REJECT', version, reason } },
+          'CUSTOMER_DECISION',
+          (order) => window.EstimatePolicy.evaluateCustomerDecision(order, { decision: 'REJECT', version, reason })
+        );
+      } else if (act === 'followup') {
+        const orderId = btn.dataset.orderId;
+        const actionId = btn.dataset.followup;
+        await mutateOrder(
+          { orderId, url: `./api/orders/${orderId}/followup`, body: { actionId } },
+          'CUSTOMER_FOLLOWUP',
+          (order) => window.EstimatePolicy.applyFollowUpAction(order, actionId)
+        );
+      } else if (act === 'fill-sample') {
+        fillSampleEstimate();
+      } else if (act === 'tech-status') {
+        const orderId = document.getElementById('techOrderSelect').value;
+        const targetStatus = btn.dataset.status;
+        selectedOrderId = orderId;
+        await mutateOrder(
+          { orderId, url: `./api/orders/${orderId}/status`, body: { targetStatus } },
+          'UPDATE_STATUS',
+          (order) => window.EstimatePolicy.advanceRepairStatus(order, targetStatus)
+        );
+      } else if (act === 'reset-demo') {
+        await resetDemo();
+      }
+    });
+
+    document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
+    document.getElementById('estimateForm')?.addEventListener('submit', submitNewEstimate);
+    document.getElementById('receptionForm')?.addEventListener('submit', registerOrder);
+
+    document.getElementById('techOrderSelect')?.addEventListener('change', (e) => {
+      selectedOrderId = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('estItem1Price')?.addEventListener('input', updateLiveTotal);
+    document.getElementById('estItem2Price')?.addEventListener('input', updateLiveTotal);
+
+    document.getElementById('searchOrderInput')?.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
       applyClientFilter();
       renderAll();
-    },
-
-    switchRole(role) {
-      document.querySelectorAll('.role-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.role === role);
-      });
-      document.querySelectorAll('.role-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === `panel-${role}`);
-      });
-      renderAll();
-    },
-
-    selectOrder(orderId) {
-      selectedOrderId = orderId;
-      renderAll();
-    },
-
-    toggleRejectForm() {
-      const el = document.getElementById('rejectFormWrap');
-      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
-    },
-
-    updateLiveTotal() {
-      const p1 = Number(document.getElementById('estItem1Price').value) || 0;
-      const p2 = Number(document.getElementById('estItem2Price').value) || 0;
-      const el = document.getElementById('liveEstimateTotal');
-      if (el) el.textContent = formatMoney(p1 + p2);
-    },
-
-    async approveLatest(orderId, version) {
-      await mutateOrder(
-        {
-          orderId,
-          url: `./api/orders/${orderId}/decision`,
-          body: { decision: 'APPROVE', version }
-        },
-        (order) => window.EstimatePolicy.evaluateCustomerDecision(order, { decision: 'APPROVE', version })
-      );
-    },
-
-    async rejectLatest(orderId, version) {
-      const reason = document.getElementById('rejectReasonSelect').value;
-      await mutateOrder(
-        {
-          orderId,
-          url: `./api/orders/${orderId}/decision`,
-          body: { decision: 'REJECT', version, reason }
-        },
-        (order) => window.EstimatePolicy.evaluateCustomerDecision(order, { decision: 'REJECT', version, reason })
-      );
-    },
-
-    async applyFollowUp(orderId, actionId) {
-      await mutateOrder(
-        {
-          orderId,
-          url: `./api/orders/${orderId}/followup`,
-          body: { actionId }
-        },
-        (order) => window.EstimatePolicy.applyFollowUpAction(order, actionId)
-      );
-    },
-
-    fillSampleEstimate() {
-      const order = getSelectedOrder();
-      const isSecond = order && order.estimates && order.estimates.length >= 1;
-      if (isSecond) {
-        document.getElementById('estDiagNote').value =
-          "Ichki tekshiruvda qo'shimcha batareya kontrolleri eskirgani aniqlandi. Almashtirish tavsiya etiladi.";
-        document.getElementById('estDuration').value = '30';
-        document.getElementById('estItem1Title').value = order.estimates[0].items[0].title;
-        document.getElementById('estItem1Price').value = order.estimates[0].items[0].price;
-        document.getElementById('estItem2Title').value = "Qo'shimcha batareya/kontroller almashtirish";
-        document.getElementById('estItem2Price').value = '320000';
-      } else {
-        document.getElementById('estDiagNote').value =
-          "Klaviatura shleyfi oksidlangan, ultratovushli tozalash va shleyf almashtirish kerak.";
-        document.getElementById('estDuration').value = '18';
-        document.getElementById('estItem1Title').value = 'Original klaviatura shleyfi';
-        document.getElementById('estItem1Price').value = '450000';
-        document.getElementById('estItem2Title').value = "Ultratovushli tozalash va yig'ish xizmati";
-        document.getElementById('estItem2Price').value = '200000';
-      }
-      window.App.updateLiveTotal();
-    },
-
-    async submitNewEstimate(event) {
-      event.preventDefault();
-      const orderId = document.getElementById('techOrderSelect').value;
-      selectedOrderId = orderId;
-      const diagnosticNote = document.getElementById('estDiagNote').value;
-      const durationHours = Number(document.getElementById('estDuration').value);
-      const items = [];
-      const t1 = document.getElementById('estItem1Title').value.trim();
-      const p1 = Number(document.getElementById('estItem1Price').value);
-      const t2 = document.getElementById('estItem2Title').value.trim();
-      const p2 = Number(document.getElementById('estItem2Price').value);
-      if (t1) items.push({ title: t1, price: p1 });
-      if (t2) items.push({ title: t2, price: p2 });
-
-      await mutateOrder(
-        {
-          orderId,
-          url: `./api/orders/${orderId}/estimates`,
-          body: { diagnosticNote, durationHours, items }
-        },
-        (order) => window.EstimatePolicy.createEstimateVersion(order, { diagnosticNote, durationHours, items })
-      );
-    },
-
-    async updateTechStatus(targetStatus) {
-      const orderId = document.getElementById('techOrderSelect').value;
-      selectedOrderId = orderId;
-      await mutateOrder(
-        {
-          orderId,
-          url: `./api/orders/${orderId}/status`,
-          body: { targetStatus }
-        },
-        (order) => window.EstimatePolicy.advanceRepairStatus(order, targetStatus)
-      );
-    },
-
-    async registerOrder(event) {
-      event.preventDefault();
-      const payload = {
-        customerName: document.getElementById('recName').value.trim(),
-        customerPhone: document.getElementById('recPhone').value.trim(),
-        deviceType: document.getElementById('recType').value,
-        deviceModel: document.getElementById('recModel').value.trim(),
-        serialNumber: document.getElementById('recSerial').value.trim(),
-        complaint: document.getElementById('recComplaint').value.trim()
-      };
-
-      if (apiOnline) {
-        const res = await fetch('./api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        showToast(data.message, !res.ok);
-        if (res.ok && data.order) selectedOrderId = data.order.id;
-        await fetchOrders();
-        if (res.ok) event.target.reset();
-        return;
-      }
-
-      const raw = loadLocalStore();
-      if (!payload.customerName || !payload.customerPhone || !payload.deviceModel || !payload.complaint) {
-        showToast("Mijoz ismi, telefoni, qurilma modeli va shikoyat kiritilishi shart.", true);
-        return;
-      }
-      const nextNum = 101 + raw.length;
-      const now = new Date().toISOString();
-      const newOrder = {
-        id: `ORD-${nextNum}`,
-        ...payload,
-        serialNumber: payload.serialNumber || `SN-${nextNum}`,
-        technicianName: 'Usta Karimov Anvar',
-        createdAt: now,
-        status: 'REGISTERED',
-        statusLabel: window.EstimatePolicy.ORDER_STATUS_LABELS.REGISTERED,
-        agreedVersion: null,
-        agreedPrice: null,
-        agreedDurationHours: null,
-        estimates: [],
-        history: [
-          {
-            at: now,
-            actor: 'QABUL_XODIMI',
-            action: 'BUYURTMA_OCHILDI',
-            detail: `Qurilma qabul qilindi: ${payload.deviceModel}. Shikoyat: ${payload.complaint}`
-          }
-        ]
-      };
-      raw.unshift(newOrder);
-      saveLocalStore(raw);
-      selectedOrderId = newOrder.id;
-      showToast(`Buyurtma #${newOrder.id} muvaffaqiyatli ro'yxatga olindi!`, false);
-      event.target.reset();
-      await fetchOrders();
-    },
-
-    async resetDemo() {
-      if (apiOnline) {
-        await fetch('./api/reset', { method: 'POST' });
-      } else {
-        saveLocalStore(window.SeedOrders.getInitialOrders());
-      }
-      selectedOrderId = 'ORD-101';
-      activeFilter = 'ALL';
-      showToast("Namoyish ma'lumotlari dastlabki holatga (#ORD-101 Smeta v1 va v2) qaytarildi.", false);
-      await fetchOrders();
-    },
-
-    async runDemoStep(step) {
-      if (step === 1) {
-        await window.App.resetDemo();
-        window.App.switchRole('customer');
-        showToast("1-qadam: Mijoz kabinetida #ORD-101 (Smeta v1 tasdiqlangan, Smeta v2 qaror kutmoqda) ochildi.", false);
-      } else if (step === 2) {
-        await window.App.resetDemo();
-        window.App.switchRole('customer');
-        await window.App.approveLatest('ORD-101', 2);
-      } else if (step === 3) {
-        await window.App.resetDemo();
-        window.App.switchRole('customer');
-        await mutateOrder(
-          {
-            orderId: 'ORD-101',
-            url: './api/orders/ORD-101/decision',
-            body: { decision: 'REJECT', version: 2, reason: "Qo'shimcha xarajat shaxsiy budjetimdan oshib ketdi" }
-          },
-          (order) =>
-            window.EstimatePolicy.evaluateCustomerDecision(order, {
-              decision: 'REJECT',
-              version: 2,
-              reason: "Qo'shimcha xarajat shaxsiy budjetimdan oshib ketdi"
-            })
-        );
-      } else if (step === 4) {
-        await window.App.resetDemo();
-        window.App.switchRole('technician');
-        selectedOrderId = 'ORD-101';
-        renderAll();
-        await window.App.updateTechStatus('COMPLETED');
-      }
-    },
-
-    openTestModal() {
-      const P = window.EstimatePolicy;
-      const clone = () => JSON.parse(JSON.stringify(window.SeedOrders.getInitialOrders()[0]));
-      const results = [];
-
-      const runCase = (name, fn) => {
-        const t0 = performance.now();
-        fn();
-        const ms = (performance.now() - t0).toFixed(2);
-        results.push({ name, passed: true, ms });
-      };
-
-      runCase("TEST-01 [QABUL]: Smeta v2 tasdiqlanganda buyurtma IN_PROGRESS ga o'tadi (1 650 000 so'm)", () => {
-        const o = clone();
-        const r = P.evaluateCustomerDecision(o, { decision: 'APPROVE', version: 2 });
-        if (!r.accepted || o.status !== 'IN_PROGRESS') throw new Error('Fail');
-      });
-
-      runCase("TEST-02 [RAD ETISH]: Smeta v2 sabab bilan rad etilganda ESTIMATE_REJECTED va CONTINUE_V1 qaytadi", () => {
-        const o = clone();
-        const r = P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 2, reason: 'Narx qimmat' });
-        if (r.code !== 'ESTIMATE_REJECTED' || !r.nextActions.length) throw new Error('Fail');
-      });
-
-      runCase("TEST-03 [KEYINGI AMAL]: Rad etilgach CONTINUE_V1 tanlansa 1 200 000 so'm Smeta v1 tiklanadi", () => {
-        const o = clone();
-        P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 2, reason: 'Muddat uzoq' });
-        const f = P.applyFollowUpAction(o, 'CONTINUE_V1');
-        if (!f.accepted || o.agreedPrice !== 1200000) throw new Error('Fail');
-      });
-
-      runCase("TEST-04 [HIMOYA 409]: Tasdiqlanmagan Smeta v2 ustida usta ishni davom ettira olmaydi", () => {
-        const o = clone();
-        const g = P.advanceRepairStatus(o, 'IN_PROGRESS');
-        if (g.accepted || g.code !== 'ERR_UNAPPROVED_ESTIMATE') throw new Error('Fail');
-      });
-
-      runCase("TEST-05 [VERSIYA HIMOYASI]: Smeta v2 mavjudligida eskirgan Smeta v1 ni tasdiqlash rad etiladi", () => {
-        const o = clone();
-        const g = P.evaluateCustomerDecision(o, { decision: 'APPROVE', version: 1 });
-        if (g.accepted || g.code !== 'ERR_OUTDATED_VERSION') throw new Error('Fail');
-      });
-
-      runCase("TEST-06 [VALIDATSIYA]: Sabab ko'rsatmasdan rad etish urinishi ERR_REASON_REQUIRED qaytaradi", () => {
-        const o = clone();
-        const g = P.evaluateCustomerDecision(o, { decision: 'REJECT', version: 2, reason: '' });
-        if (g.accepted || g.code !== 'ERR_REASON_REQUIRED') throw new Error('Fail');
-      });
-
-      const modal = document.getElementById('appModal');
-      const content = document.getElementById('appModalContent');
-      content.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
-          <div>
-            <div style="font-size:11.5px;font-weight:800;color:var(--emerald);text-transform:uppercase;">DIK1305 · A14 AVTOMATLASHTIRILGAN TEST STENDI</div>
-            <h3 class="jakarta" style="font-size:19px;">✓ 6 / 6 Avtomatik Test Muvaffaqiyatli O‘tdi (Test Passed)</h3>
-          </div>
-          <button class="btn btn-secondary" style="padding:6px 11px;" onclick="window.App.closeModal()">✕</button>
-        </div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
-          Aynan shu testlar <code>npm test</code> va GitHub Actions CI/CD konveyerida har bir <code>push</code> hamda <code>Pull Request</code> da avtomatik ishga tushadi:
-        </p>
-        ${results
-          .map(
-            (r) => `
-          <div class="test-row">
-            <span><strong>✓ PASS</strong> · ${r.name}</span>
-            <span class="mono" style="font-size:11.5px;color:var(--emerald);">${r.ms} ms</span>
-          </div>
-        `
-          )
-          .join('')}
-        <div class="btn-group" style="margin-top:18px;justify-content:space-between;">
-          <a class="btn btn-primary" href="https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions" target="_blank" rel="noopener">
-            GitHub Actions CI/CD jurnalini ochish →
-          </a>
-          <button class="btn btn-secondary" onclick="window.App.closeModal()">Yopish</button>
-        </div>
-      `;
-      modal.classList.add('open');
-    },
-
-    openReceiptModal(orderId) {
-      const order = allOrders.find((o) => o.id === orderId) || getSelectedOrder();
-      if (!order) return;
-      const modal = document.getElementById('appModal');
-      const content = document.getElementById('appModalContent');
-      content.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--border-strong);padding-bottom:12px;margin-bottom:14px;">
-          <div>
-            <div class="mono" style="font-size:12px;color:var(--brand);font-weight:800;">TECHFIX SERVIS MARKAZI · RASMIY KVITANSIYA</div>
-            <h3 class="jakarta" style="font-size:20px;">Buyurtma #${order.id}</h3>
-          </div>
-          <span class="status-pill st-${order.status}">${order.statusLabel}</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.2px;margin-bottom:14px;">
-          <div><strong>Mijoz:</strong> ${order.customerName}</div>
-          <div><strong>Telefon:</strong> ${order.customerPhone}</div>
-          <div><strong>Qurilma:</strong> ${order.deviceModel}</div>
-          <div><strong>Seriya/IMEI:</strong> <span class="mono">${order.serialNumber}</span></div>
-          <div><strong>Mas'ul usta:</strong> ${order.technicianName}</div>
-          <div><strong>Kelishilgan narx:</strong> <strong class="mono">${order.agreedPrice ? formatMoney(order.agreedPrice) : 'Tasdiq kutilmoqda'}</strong></div>
-        </div>
-        <div style="padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12.8px;">
-          <strong>Shikoyat:</strong> ${order.complaint}<br>
-          <strong>Kafolat eslatmasi:</strong> BR-P11 qoidasiga binoan mijoz tasdig'isiz hech qanday qo'shimcha haq olinmaydi.
-        </div>
-        <div class="btn-group" style="margin-top:18px;justify-content:flex-end;">
-          <button class="btn btn-primary" onclick="window.print()">🖨️ Chop etish / PDF saqlash</button>
-          <button class="btn btn-secondary" onclick="window.App.closeModal()">Yopish</button>
-        </div>
-      `;
-      modal.classList.add('open');
-    },
-
-    closeModal() {
-      document.getElementById('appModal').classList.remove('open');
-    }
-  };
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -912,15 +1548,15 @@
       }
     } catch {}
 
-    const searchInput = document.getElementById('searchOrderInput');
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        searchQuery = e.target.value;
-        applyClientFilter();
-        renderAll();
-      });
-    }
+    bindEvents();
+    renderDemoShortcuts();
     await detectBackend();
-    await fetchOrders();
+    const restored = await restoreSession();
+    if (restored) {
+      activeStaffTab = currentUser.role === 'USTA' ? 'dashboard' : 'orders';
+      await enterWorkspace();
+    } else {
+      updateShellVisibility();
+    }
   });
 })();

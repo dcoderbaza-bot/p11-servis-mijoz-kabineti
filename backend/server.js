@@ -1,19 +1,24 @@
 /**
- * P11 — Telefon va noutbuk ta'mirlash servisining mijoz kabineti
- * Zero-dependency Node.js REST API Backend + Static Server
+ * P11 — TechFix Servis Kabineti (v1.2.0 Cyber-Hardened Edition)
+ * Zero-dependency Node.js REST API Backend + RBAC Auth + Security Headers
  */
 'use strict';
 
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { URL } = require('node:url');
 
 const EstimatePolicy = require('../src/domain/estimatePolicy');
+const SecurityPolicy = require('../src/security/securityPolicy');
 const { getInitialOrders } = require('../data/seedOrders');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const RUNTIME_DB_PATH = path.join(ROOT_DIR, 'data', 'runtime-db.json');
+const MAX_BODY_BYTES = 32_768; // 32 KB DoS himoyasi
+const API_RATE_LIMIT_MAX = 120;
+const API_RATE_WINDOW_MS = 60_000;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -23,6 +28,15 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon'
+};
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
 };
 
 function createStore(options = {}) {
@@ -63,13 +77,94 @@ function createStore(options = {}) {
   return { loadOrders, saveOrders, resetOrders };
 }
 
-function sendJson(res, statusCode, data) {
+function createTokenManager(secret) {
+  const signingSecret = secret || process.env.P11_AUTH_SECRET || crypto.randomBytes(32).toString('hex');
+  const revokedJtis = new Set();
+
+  function sign(user) {
+    const payload = {
+      sub: user.login,
+      role: user.role,
+      fullName: user.fullName,
+      title: user.title,
+      phone: user.phone,
+      jti: crypto.randomBytes(12).toString('hex'),
+      exp: Date.now() + SecurityPolicy.SESSION_TTL_MS
+    };
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = crypto.createHmac('sha256', signingSecret).update(encoded).digest('base64url');
+    return `${encoded}.${sig}`;
+  }
+
+  function verify(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    const expectedSig = crypto.createHmac('sha256', signingSecret).update(encoded).digest('base64url');
+    const bufA = Buffer.from(sig);
+    const bufB = Buffer.from(expectedSig);
+    if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+      return null;
+    }
+    try {
+      const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      if (!payload || !payload.exp || payload.exp < Date.now()) return null;
+      if (revokedJtis.has(payload.jti)) return null;
+      return {
+        login: payload.sub,
+        role: payload.role,
+        fullName: payload.fullName,
+        title: payload.title,
+        phone: payload.phone,
+        jti: payload.jti,
+        exp: payload.exp
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function revoke(jti) {
+    if (jti) revokedJtis.add(jti);
+  }
+
+  return { sign, verify, revoke };
+}
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  for (const part of String(cookieHeader).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      out[k] = decodeURIComponent(v);
+    }
+  }
+  return out;
+}
+
+function extractAuthToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim();
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies.p11_session || null;
+}
+
+function sendJson(res, statusCode, data, extraHeaders = {}) {
   const body = JSON.stringify(data, null, 2);
   res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    ...extraHeaders
   });
   res.end(body);
 }
@@ -77,18 +172,27 @@ function sendJson(res, statusCode, data) {
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
+    let aborted = false;
     req.on('data', (chunk) => {
+      if (aborted) return;
       raw += chunk;
-      if (raw.length > 1_000_000) {
-        reject(new Error("So'rov hajmi juda katta."));
+      if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) {
+        aborted = true;
+        const err = new Error("So'rov hajmi ruxsat etilgan 32 KB chegaradan oshdi.");
+        err.statusCode = 413;
+        reject(err);
       }
     });
     req.on('end', () => {
+      if (aborted) return;
       if (!raw.trim()) return resolve({});
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        resolve(SecurityPolicy.sanitizeObject(parsed));
       } catch {
-        reject(new Error("Noto'g'ri JSON formati yuborildi."));
+        const err = new Error("Noto'g'ri JSON formati yuborildi.");
+        err.statusCode = 400;
+        reject(err);
       }
     });
     req.on('error', reject);
@@ -109,45 +213,174 @@ function enrichOrder(order) {
 
 function createRequestHandler(options = {}) {
   const store = createStore(options);
+  const tokens = createTokenManager(options.authSecret);
+  const loginGuard = SecurityPolicy.createLoginGuard();
+  const ipBuckets = new Map();
+  const securityEvents = [];
+
+  function logSecurityEvent(type, actor, detail) {
+    securityEvents.unshift({
+      at: new Date().toISOString(),
+      type,
+      actor: actor || 'ANONIM',
+      detail
+    });
+    if (securityEvents.length > 40) securityEvents.length = 40;
+  }
+
+  function checkApiRateLimit(ip) {
+    const now = Date.now();
+    const rec = ipBuckets.get(ip);
+    if (!rec || now - rec.windowStart > API_RATE_WINDOW_MS) {
+      ipBuckets.set(ip, { count: 1, windowStart: now });
+      return true;
+    }
+    rec.count += 1;
+    return rec.count <= API_RATE_LIMIT_MAX;
+  }
 
   return async function handleRequest(req, res) {
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
+        ...SECURITY_HEADERS,
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type'
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization'
       });
       return res.end();
     }
 
+    const clientIp = req.socket?.remoteAddress || '127.0.0.1';
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
 
     try {
-      // 1. Health check
+      if (pathname.startsWith('/api/') && !checkApiRateLimit(clientIp)) {
+        logSecurityEvent('RATE_LIMIT_429', clientIp, 'API so‘rovlar limiti oshib ketdi');
+        return sendJson(res, 429, {
+          accepted: false,
+          code: 'ERR_API_RATE_LIMIT',
+          message: "So'rovlar soni me'yordan oshdi. Birozdan so'ng urinib ko'ring."
+        });
+      }
+
+      // 1. Health check (Ochiq monitoring nuqtasi)
       if (pathname === '/api/health' && req.method === 'GET') {
         return sendJson(res, 200, {
           status: 'ok',
           projectCode: 'P11',
-          service: "Telefon va noutbuk ta'mirlash servisining mijoz kabineti API",
+          version: '1.2.0',
+          security: ['HMAC-SHA256', 'Salted-SHA256', 'RBAC', 'IDOR-Guard', 'CSP', 'RateLimit'],
           timestamp: new Date().toISOString()
         });
       }
 
-      // 2. Demo ma'lumotlarini boshlang'ich holatga qaytarish
-      if (pathname === '/api/reset' && req.method === 'POST') {
-        const fresh = store.resetOrders();
+      // 2. Autentifikatsiya: POST /api/auth/login
+      if (pathname === '/api/auth/login' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = await SecurityPolicy.verifyCredentials(
+          body.login,
+          body.password,
+          loginGuard,
+          clientIp
+        );
+        if (!result.accepted) {
+          logSecurityEvent(result.code, body.login || clientIp, result.message);
+          return sendJson(res, result.status, result);
+        }
+        const token = tokens.sign(result.user);
+        logSecurityEvent('AUTH_SUCCESS', result.user.login, `${result.user.role} tizimga kirdi`);
+        const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict`;
+        return sendJson(
+          res,
+          200,
+          {
+            accepted: true,
+            code: 'AUTH_SUCCESS',
+            message: result.message,
+            token,
+            user: result.user
+          },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
+      // Joriy sessiyani tekshirish
+      const rawToken = extractAuthToken(req);
+      const currentUser = tokens.verify(rawToken);
+
+      if (pathname === '/api/auth/me' && req.method === 'GET') {
+        if (!currentUser) {
+          return sendJson(res, 401, {
+            accepted: false,
+            code: 'ERR_UNAUTHORIZED',
+            message: 'Faol sessiya topilmadi.'
+          });
+        }
+        return sendJson(res, 200, { accepted: true, user: currentUser });
+      }
+
+      if (pathname === '/api/auth/logout' && req.method === 'POST') {
+        if (currentUser) {
+          tokens.revoke(currentUser.jti);
+          logSecurityEvent('AUTH_LOGOUT', currentUser.login, 'Sessiya yakunlandi');
+        }
+        return sendJson(
+          res,
+          200,
+          { accepted: true, message: 'Tizimdan muvaffaqiyatli chiqildi.' },
+          { 'Set-Cookie': 'p11_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict' }
+        );
+      }
+
+      if (pathname === '/api/security/audit' && req.method === 'GET') {
+        if (!currentUser) {
+          return sendJson(res, 401, { accepted: false, code: 'ERR_UNAUTHORIZED', message: 'Kirish talab etiladi.' });
+        }
         return sendJson(res, 200, {
           accepted: true,
-          message: "Namoyish ma'lumotlari dastlabki holatga qaytarildi.",
+          protections: [
+            'Salted SHA-256 parol xeshlash + Constant-Time solishtirish',
+            'HMAC-SHA256 imzolangan sessiya tokeni + HttpOnly SameSite=Strict cookie',
+            'RBAC + Separation of Duties (Usta va Mijoz vakolatlari ajratilgan)',
+            'IDOR himoyasi (Mijoz faqat o‘z buyurtmasini ko‘ra oladi)',
+            'Brute-Force qalqoni (5 xato urinish -> 60s blokirovka) + IP Rate-Limit',
+            'Strict CSP (script-src self) + XSS escapeHtml + Prototype Pollution filtri'
+          ],
+          events: currentUser.role === 'USTA' ? securityEvents.slice(0, 15) : securityEvents.filter((e) => e.actor === currentUser.login).slice(0, 8)
+        });
+      }
+
+      // 3. Demo tiklash (faqat USTA uchun)
+      if (pathname === '/api/reset' && req.method === 'POST') {
+        if (!currentUser || currentUser.role !== 'USTA') {
+          logSecurityEvent('RBAC_BLOCK', currentUser?.login, 'POST /api/reset rad etildi');
+          return sendJson(res, currentUser ? 403 : 401, {
+            accepted: false,
+            code: currentUser ? 'ERR_FORBIDDEN_ROLE' : 'ERR_UNAUTHORIZED',
+            message: 'Demo ma’lumotlarini tiklash faqat Usta hisobi orqali bajariladi.'
+          });
+        }
+        const fresh = store.resetOrders();
+        logSecurityEvent('DEMO_RESET', currentUser.login, 'Ma’lumotlar boshlang‘ich holatga qaytarildi');
+        return sendJson(res, 200, {
+          accepted: true,
+          message: "Ma'lumotlar dastlabki holatga qaytarildi.",
           orders: fresh.map(enrichOrder)
         });
       }
 
-      // 3. Barcha buyurtmalarni olish yoki yangi buyurtma ochish
+      // 4. Buyurtmalar ro'yxati va yangi buyurtma
       if (pathname === '/api/orders' && req.method === 'GET') {
+        if (!currentUser) {
+          return sendJson(res, 401, {
+            accepted: false,
+            code: 'ERR_UNAUTHORIZED',
+            message: 'Buyurtmalarni ko‘rish uchun tizimga kiring.'
+          });
+        }
         const query = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
-        let orders = store.loadOrders();
+        let orders = store.loadOrders().filter((o) => SecurityPolicy.canAccessOrder(currentUser, o));
         if (query) {
           orders = orders.filter(
             (o) =>
@@ -161,12 +394,18 @@ function createRequestHandler(options = {}) {
       }
 
       if (pathname === '/api/orders' && req.method === 'POST') {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'CREATE_ORDER');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, 'POST /api/orders ruxsatsiz urinish');
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+
         const body = await readJsonBody(req);
-        const customerName = String(body.customerName || '').trim();
-        const customerPhone = String(body.customerPhone || '').trim();
-        const deviceType = String(body.deviceType || 'Smartfon').trim();
-        const deviceModel = String(body.deviceModel || '').trim();
-        const complaint = String(body.complaint || '').trim();
+        const customerName = SecurityPolicy.sanitizeText(body.customerName, 80);
+        const customerPhone = SecurityPolicy.sanitizeText(body.customerPhone, 30);
+        const deviceType = body.deviceType === 'Noutbuk' ? 'Noutbuk' : 'Smartfon';
+        const deviceModel = SecurityPolicy.sanitizeText(body.deviceModel, 90);
+        const complaint = SecurityPolicy.sanitizeText(body.complaint, 240);
 
         if (!customerName || !customerPhone || !deviceModel || !complaint) {
           return sendJson(res, 400, {
@@ -181,13 +420,14 @@ function createRequestHandler(options = {}) {
         const now = new Date().toISOString();
         const newOrder = {
           id: `ORD-${nextNum}`,
+          ownerLogin: SecurityPolicy.sanitizeText(body.ownerLogin || '', 30).toLowerCase() || null,
           customerName,
           customerPhone,
           deviceType,
           deviceModel,
-          serialNumber: String(body.serialNumber || `SN-${nextNum}`).trim(),
+          serialNumber: SecurityPolicy.sanitizeText(body.serialNumber || `SN-${nextNum}`, 40),
           complaint,
-          technicianName: String(body.technicianName || 'Usta Karimov Anvar').trim(),
+          technicianName: SecurityPolicy.sanitizeText(body.technicianName || currentUser.fullName, 60),
           createdAt: now,
           status: 'REGISTERED',
           statusLabel: EstimatePolicy.ORDER_STATUS_LABELS.REGISTERED,
@@ -209,14 +449,22 @@ function createRequestHandler(options = {}) {
         store.saveOrders(orders);
         return sendJson(res, 201, {
           accepted: true,
-          message: `Buyurtma ${newOrder.id} muvaffaqiyatli ro'yxatga olindi.`,
+          message: `Buyurtma ${newOrder.id} ro'yxatga olindi.`,
           order: enrichOrder(newOrder)
         });
       }
 
-      // 4. Bitta buyurtma ustida amallar (/api/orders/:id...)
+      // 5. Bitta buyurtma ustida amallar (/api/orders/:id...)
       const orderMatch = pathname.match(/^\/api\/orders\/([^/]+)(?:\/([^/]+))?$/);
       if (orderMatch) {
+        if (!currentUser) {
+          return sendJson(res, 401, {
+            accepted: false,
+            code: 'ERR_UNAUTHORIZED',
+            message: 'Tizimga login va parol bilan kiring.'
+          });
+        }
+
         const orderId = decodeURIComponent(orderMatch[1]).toUpperCase();
         const subAction = orderMatch[2] || null;
         const orders = store.loadOrders();
@@ -230,13 +478,30 @@ function createRequestHandler(options = {}) {
           });
         }
 
+        if (!SecurityPolicy.canAccessOrder(currentUser, order)) {
+          logSecurityEvent('IDOR_BLOCK_403', currentUser.login, `${orderId} ga ruxsatsiz kirish to'xtatildi`);
+          return sendJson(res, 403, {
+            accepted: false,
+            code: 'ERR_FORBIDDEN_IDOR',
+            message: "IDOR himoyasi (403): Boshqa mijozning buyurtmasiga kirish taqiqlangan."
+          });
+        }
+
         if (!subAction && req.method === 'GET') {
           return sendJson(res, 200, { order: enrichOrder(order) });
         }
 
         if (subAction === 'estimates' && req.method === 'POST') {
+          const perm = SecurityPolicy.authorizeAction(currentUser, 'CREATE_ESTIMATE', order);
+          if (!perm.allowed) {
+            logSecurityEvent(perm.code, currentUser.login, `${orderId}/estimates rad etildi`);
+            return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+          }
           const body = await readJsonBody(req);
-          const result = EstimatePolicy.createEstimateVersion(order, body);
+          const result = EstimatePolicy.createEstimateVersion(order, {
+            ...body,
+            technicianName: currentUser.fullName
+          });
           if (!result.accepted) {
             return sendJson(res, 400, result);
           }
@@ -245,6 +510,11 @@ function createRequestHandler(options = {}) {
         }
 
         if (subAction === 'decision' && req.method === 'POST') {
+          const perm = SecurityPolicy.authorizeAction(currentUser, 'CUSTOMER_DECISION', order);
+          if (!perm.allowed) {
+            logSecurityEvent(perm.code, currentUser.login, `${orderId}/decision rad etildi`);
+            return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+          }
           const body = await readJsonBody(req);
           const result = EstimatePolicy.evaluateCustomerDecision(order, body);
           if (result.accepted || result.decisionRecorded) {
@@ -256,6 +526,11 @@ function createRequestHandler(options = {}) {
         }
 
         if (subAction === 'followup' && req.method === 'POST') {
+          const perm = SecurityPolicy.authorizeAction(currentUser, 'CUSTOMER_FOLLOWUP', order);
+          if (!perm.allowed) {
+            logSecurityEvent(perm.code, currentUser.login, `${orderId}/followup rad etildi`);
+            return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+          }
           const body = await readJsonBody(req);
           const result = EstimatePolicy.applyFollowUpAction(order, body.actionId);
           if (!result.accepted) {
@@ -266,9 +541,15 @@ function createRequestHandler(options = {}) {
         }
 
         if (subAction === 'status' && req.method === 'POST') {
+          const perm = SecurityPolicy.authorizeAction(currentUser, 'UPDATE_STATUS', order);
+          if (!perm.allowed) {
+            logSecurityEvent(perm.code, currentUser.login, `${orderId}/status rad etildi`);
+            return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+          }
           const body = await readJsonBody(req);
           const result = EstimatePolicy.advanceRepairStatus(order, body.targetStatus);
           if (!result.accepted) {
+            logSecurityEvent('BR_P11_409', currentUser.login, `${orderId} tasdiqsiz ta'mir bloklandi`);
             return sendJson(res, 409, { ...result, order: enrichOrder(order) });
           }
           store.saveOrders(orders);
@@ -276,26 +557,35 @@ function createRequestHandler(options = {}) {
         }
       }
 
-      // 5. Statik Frontend va Prototip fayllarini uzatish
+      // 6. Statik Frontend va Prototip fayllarini xavfsiz uzatish
       let relativePath = pathname === '/' ? '/index.html' : pathname;
       relativePath = path.normalize(relativePath).replace(/^(\.\.[/\\])+/, '');
       const filePath = path.join(ROOT_DIR, relativePath);
 
-      if (filePath.startsWith(ROOT_DIR) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      if (
+        filePath.startsWith(ROOT_DIR) &&
+        !relativePath.includes('runtime-db.json') &&
+        fs.existsSync(filePath) &&
+        fs.statSync(filePath).isFile()
+      ) {
         const ext = path.extname(filePath).toLowerCase();
         const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-        res.writeHead(200, { 'Content-Type': contentType });
+        res.writeHead(200, {
+          ...SECURITY_HEADERS,
+          'Content-Type': contentType
+        });
         return fs.createReadStream(filePath).pipe(res);
       }
 
       return sendJson(res, 404, {
         accepted: false,
-        message: "Sahifa yoki API manzili topilmadi."
+        message: 'Sahifa yoki API manzili topilmadi.'
       });
     } catch (err) {
-      return sendJson(res, 500, {
+      const code = err.statusCode || 500;
+      return sendJson(res, code, {
         accepted: false,
-        code: 'ERR_SERVER',
+        code: code === 413 ? 'ERR_PAYLOAD_TOO_LARGE' : 'ERR_SERVER',
         message: err.message || 'Ichki server xatoligi'
       });
     }
@@ -310,8 +600,8 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   const server = createAppServer();
   server.listen(port, () => {
-    console.log(`[P11 TechFix Kabinet] Server ishga tushdi: http://localhost:${port}`);
-    console.log(`[P11 UI/UX Prototip]  http://localhost:${port}/prototype.html`);
+    console.log(`[P11 TechFix v1.2.0] Server ishga tushdi: http://localhost:${port}`);
+    console.log(`[P11 UI/UX Prototip] http://localhost:${port}/prototype.html`);
   });
 }
 

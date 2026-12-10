@@ -15,6 +15,7 @@
     return [
       {
         id: 'ORD-101',
+        ownerLogin: 'jasur',
         customerName: 'Azizov Jasur',
         customerPhone: '+998 90 123 45 67',
         deviceType: 'Smartfon',
@@ -97,6 +98,7 @@
       },
       {
         id: 'ORD-102',
+        ownerLogin: 'madina',
         customerName: 'Rahimova Madina',
         customerPhone: '+998 93 555 22 11',
         deviceType: 'Noutbuk',
@@ -148,6 +150,7 @@
       },
       {
         id: 'ORD-103',
+        ownerLogin: 'sardor',
         customerName: 'Tursunov Sardor',
         customerPhone: '+998 99 777 88 99',
         deviceType: 'Noutbuk',

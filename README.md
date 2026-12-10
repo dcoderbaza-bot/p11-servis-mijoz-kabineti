@@ -2,11 +2,11 @@
 
 [![CI/CD — Testlar va GitHub Pages](https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions)
 ![Loyiha kodi](https://img.shields.io/badge/DIK1305-P11_Loyiha-2563eb)
-![Reliz](https://img.shields.io/badge/Release-v1.1.0-059669)
-![Backend](https://img.shields.io/badge/Backend-Node.js_REST_API-0f172a)
+![Reliz](https://img.shields.io/badge/Release-v1.2.0-059669)
+![Security](https://img.shields.io/badge/Security-RBAC_%2B_IDOR_%2B_CSP-0f172a)
 
 > **Universitet:** Cyber University · Dasturiy injiniringga kirish (`DIK1305`, 2026–2027 o‘quv yili)  
-> **Talaba:** Temirov Dilshod Dilmurod o‘g‘li (`SWE25`)  
+> **Talaba:** Temirov Dilshod Dilmurod o‘g‘li (`SWE25-102A`)  
 > **O‘qituvchi:** Katta o‘qituvchi Ergashev Muhammadsodiq  
 
 ---
@@ -15,35 +15,54 @@
 
 | Muhit / Dalil | To‘g‘ridan-to‘g‘ri havola |
 | :--- | :--- |
-| **🚀 Ishlaydigan Yakuniy Mini-Ilova (Demo)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/** |
+| **🚀 Ishlaydigan Yakuniy Mini-Ilova (`v1.2.0`)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/** |
 | **📐 Bosiladigan UI/UX Prototip Studiyasi (`A10`)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/prototype.html** |
 | **🔀 Asosiy Biznes Qoidasi Merged PR (`#1`)** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/pull/1** |
 | **✨ Zamonaviy SaaS Dizayn va Demo Stend PRs (`#2`, `#3`)** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/pulls?q=is%3Apr+is%3Aclosed** |
 | **✅ GitHub Actions CI/CD Avtomatik Testlar** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions** |
-| **🏷️ Rasmiy Demo Versiya Relizlari (`v1.0.0` / `v1.1.0`)** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/releases** |
+| **🏷️ Rasmiy Demo Versiya Relizlari** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/releases** |
 
 ---
 
-## 📌 1. Muammo, Foydalanuvchi Oqimi va Asosiy Biznes Qoidasi (`A09`)
+## 🔐 1. Alohida Login va Parol (`Usta` va `Mijoz` rollari)
 
-### Buyurtmachi muammosi
-Qurilmasini (smartfon yoki noutbuk) servis markaziga topshirgan mijoz ta’mir narxi, tayyor bo‘lish muddati va joriy holatini bilish uchun servisga qayta-qayta qo‘ng‘iroq qiladi. Usta ichki diagnostikada qo‘shimcha nosozlik topsa, yangi xarajat bo‘yicha mijoz roziligini shaffof qayd etishi va kelishmovchilikning oldini olishi zarur.
+`v1.2.0` relizida **Usta** va **Mijoz** uchun to‘liq ajratilgan autentifikatsiya hamda rolga asoslangan kirish nazorati (`RBAC` + `IDOR` himoyasi) joriy etilgan:
 
-### Foydalanuvchi oqimi (User Flow)
-1. **Qabul xodimi** qurilma modeli, seriya/IMEI raqami va mijoz shikoyatini ro‘yxatga oladi (`#ORD-101`).
-2. **Usta** birlamchi diagnostika bo‘yicha **Smeta v1** yaratadi; ichki nosozlik topilganda **Smeta v2** (`+Δ so'm`, `+Δ soat`) yuboradi.
-3. **Mijoz** kabinetda `Smeta v1` va `Smeta v2` ni yonma-yon solishtirib **Tasdiqlaydi (Qabul)** yoki sabab ko‘rsatib **Rad etadi**.
-
-### ⚖️ Asosiy Biznes Qoidasi (`BR-P11: Smeta versiyasi roziligi qoidasi`)
-- **Qabul mezoni (`APPROVE`):** Mijoz eng so‘nggi amaldagi smetani (`Smeta v2 — 1 650 000 so'm`) tasdiqlasa, avvalgi `Smeta v1` arxivlanadi (`SUPERSEDED`), buyurtma `IN_PROGRESS` (*«Smeta tasdiqlandi — Ta’mirlash jarayonida»*) holatiga o‘tadi va ustaga ishlash ruxsati beriladi.
-- **Rad etish mezoni (`REJECT` va `409 Conflict` Himoyasi):**
-  1. Mijoz `Smeta v2` ni sabab tanlab rad etsa, qo‘shimcha xarajat darhol to‘xtatiladi (`ESTIMATE_REJECTED`) va mijozga keyingi aniq amallar taqdim etiladi: **`CONTINUE_V1`** (*faqat avval tasdiqlangan `1 200 000 so'm`lik `Smeta v1` doirasida davom ettirish*) yoki **`CANCEL_AND_PICKUP`** (*ta’mirdan voz kechib qurilmani olib ketish*).
-  2. Usta mijoz tasdiqlamagan `Smeta v2` ustida ishni `IN_PROGRESS` yoki `COMPLETED` ga o‘tkazmoqchi bo‘lsa, modul amalni `409 Conflict` (`ERR_UNAPPROVED_ESTIMATE`) bilan rad etadi.
-  3. Yangi `Smeta v2` mavjud bo‘lganda eskirgan `Smeta v1` ni qayta tasdiqlash urinishi `ERR_OUTDATED_VERSION` bilan rad etiladi.
+| Rol | Login | Parol | Kirish doirasi va vakolat |
+| :--- | :--- | :--- | :--- |
+| **🔧 Usta / Qabul** | `usta` | `Usta#2026` | Analitik Dashboard, yangi buyurtma ochish, `Smeta v1/v2` yuborish, ta’mir holatini boshqarish (*mijoz o‘rniga smeta tasdiqlay olmaydi — `403`*) |
+| **👤 Mijoz (`#ORD-101`)** | `jasur` | `Mijoz#101` | Faqat o‘z buyurtmasi (`iPhone 14 Pro`), `Smeta v1 vs v2` solishtiruvi, **Tasdiqlash** yoki **Rad etish** + elektron kvitansiya |
+| **👤 Mijoz (`#ORD-102`)** | `madina` | `Mijoz#102` | Faqat o‘z buyurtmasi (`ASUS VivoBook 15 OLED`), `Smeta v1` (`680 000 so'm`) tasdig‘i va jarayon progressi |
+| **👤 Mijoz (`#ORD-103`)** | `sardor` | `Mijoz#103` | Faqat o‘z buyurtmasi (`MacBook Air M2`), diagnostika navbati va qabul kvitansiyasi |
 
 ---
 
-## 🏗️ 2. Tizim Arxitekturasi va Interfeys Sxemalari (`docs/`)
+## 📊 2. Analitik Dashboard va Kiberxavfsizlik (`v1.2.0`)
+
+### Yuqori axborotli Analitik Dashboard
+- **Usta Dashboardi:** Tasdiqlangan tushum (`so'm`), kutilayotgan smetalar hajmi (`pipeline`), smeta tasdiqlanish konversiyasi (`%`), o‘rtacha `SLA` ta’mir vaqti (`soat`), ehtiyot qism va ish haqi nisbati, qurilma turlari ulushi, ustalar yuklamasi hamda shoshilinch navbat.
+- **Mijoz Kabineti:** Buyurtma tayyorlik ko‘rsatkichi (`%`), yonma-yon `v1 -> v2` narx/muddat farqi (`+Δ so'm`, `+Δ soat`) va bir bosishda qaror qabul qilish paneli.
+
+### 🛡️ 6 Qatlamli Kiberxavfsizlik Arxitekturasi (`src/security/securityPolicy.js`)
+1. **Salted SHA-256 + Constant-Time Check:** Parollar ochiq matnda saqlanmaydi; vaqt hujumlaridan (`timing attack`) himoyalangan xesh tekshiruvi ishlaydi.
+2. **HMAC-SHA256 Token + `HttpOnly; SameSite=Strict` Cookie:** Imzolangan sessiya tokenlari va `logout` da darhol bekor qilish (`JTI revocation`).
+3. **RBAC va Majburiyatlar Taqsimoti (`Separation of Duties`):** Usta mijoz o‘rniga smetani tasdiqlay olmaydi (`403 ERR_FORBIDDEN_SOD`); mijoz yangi smeta kirita olmaydi (`403 ERR_FORBIDDEN_ROLE`).
+4. **IDOR Himoyasi:** Mijoz boshqa buyurtma manziliga (`/api/orders/ORD-102`) murojaat qilsa `403 ERR_FORBIDDEN_IDOR` bilan bloklanadi.
+5. **Brute-Force Qalqoni va Rate-Limit:** Ketma-ket `5` marta xato parol kiritilsa `60` soniyaga `429 ERR_TOO_MANY_ATTEMPTS` blokirovkasi va IP bo‘yicha `120 req/min` cheklov ishlaydi.
+6. **Strict CSP (`script-src 'self'`) + XSS & Prototype Pollution Filtri:** Inline JavaScript (`onclick`) butunlay yo‘qotilgan, barcha foydalanuvchi matnlari `escapeHtml` orqali tozalanadi va `runtime-db.json` fayliga tashqi statik kirish yopilgan.
+
+---
+
+## 📌 3. Asosiy Biznes Qoidasi (`BR-P11: Smeta versiyasi roziligi qoidasi`)
+
+- **Qabul mezoni (`APPROVE`):** Mijoz amaldagi so‘nggi smetani (`Smeta v2 — 1 650 000 so'm`) tasdiqlasa, avvalgi `Smeta v1` arxivlanadi (`SUPERSEDED`) va buyurtma `IN_PROGRESS` holatiga o‘tadi.
+- **Rad etish va `409 Conflict` himoyasi (`REJECT`):**
+  1. Mijoz `Smeta v2` ni sabab bilan rad etsa, qo‘shimcha xarajat to‘xtatiladi (`ESTIMATE_REJECTED`) hamda **`CONTINUE_V1`** (*avvalgi tasdiqlangan `1 200 000 so'm`lik smetada davom etish*) yoki **`CANCEL_AND_PICKUP`** tanlovi beriladi.
+  2. Tasdiqlanmagan smeta ustida ustaning holatni `IN_PROGRESS`/`COMPLETED` ga o‘tkazish urinishi `409 Conflict` (`ERR_UNAPPROVED_ESTIMATE`) bilan bloklanadi.
+
+---
+
+## 🏗️ 4. Tizim Arxitekturasi va Interfeys Sxemalari (`docs/`)
 
 ### Komponentlar va ma’lumot oqimi diagrammasi (`A09`)
 ![Komponentlar diagrammasi](./docs/architecture.svg)
@@ -56,70 +75,29 @@ Qurilmasini (smartfon yoki noutbuk) servis markaziga topshirgan mijoz ta’mir n
 
 ---
 
-## 🔌 3. REST API Backend Manzilari (`backend/server.js`)
+## 🔌 5. REST API Backend Manzillari (`backend/server.js`)
 
-| Metod | Manzil (Endpoint) | Vazifasi |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Server va `P11` servisi ishchi holatini tekshirish |
-| `GET` | `/api/orders?q=...` | Barcha buyurtmalar va smeta farqlarini (`v1` vs `v2`) olish / qidirish |
-| `POST` | `/api/orders` | Qabul xodimi tomonidan yangi qurilmani ro‘yxatga olish |
-| `POST` | `/api/orders/:id/estimates` | Usta tomonidan `Smeta v1` yoki `Smeta v2` yuborish |
-| `POST` | `/api/orders/:id/decision` | Mijoz qarori (`APPROVE` yoki `REJECT` + sabab) — `BR-P11` tekshiruvi |
-| `POST` | `/api/orders/:id/followup` | Rad etilgandan keyingi muqobil amalni (`CONTINUE_V1` / `CANCEL_AND_PICKUP`) qo‘llash |
-| `POST` | `/api/orders/:id/status` | Ta’mir holatini yangilash (`IN_PROGRESS` / `COMPLETED` — tasdiqsiz bo‘lsa `409 Conflict`) |
-| `POST` | `/api/reset` | Namoyish ma’lumotlarini dastlabki holatga qaytarish |
+| Metod | Manzil (Endpoint) | Himoya | Vazifasi |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Brute-Force `5/60s` | Login va parolni tekshirish, HMAC token berish |
+| `POST` | `/api/auth/logout` | Token / Cookie | Sessiyani bekor qilish (`JTI revocation`) |
+| `GET` | `/api/security/audit` | `USTA` / `MIJOZ` | Faol kiberhimoya qatlamlari va xavfsizlik jurnali |
+| `GET` | `/api/orders?q=...` | Auth + `IDOR` filtri | Ruxsat etilgan buyurtmalar va `v1 vs v2` farqi |
+| `POST` | `/api/orders` | Faqat `USTA` | Yangi qurilmani ro‘yxatga olish |
+| `POST` | `/api/orders/:id/estimates` | Faqat `USTA` | `Smeta v1` yoki `Smeta v2` yuborish |
+| `POST` | `/api/orders/:id/decision` | Faqat `MIJOZ` (`IDOR`) | Mijoz qarori (`APPROVE` / `REJECT` + sabab) |
+| `POST` | `/api/orders/:id/followup` | Faqat `MIJOZ` (`IDOR`) | `CONTINUE_V1` yoki `CANCEL_AND_PICKUP` |
+| `POST` | `/api/orders/:id/status` | Faqat `USTA` + `BR-P11` | Ta’mir holatini yangilash (tasdiqsiz bo‘lsa `409`) |
 
 ---
 
-## 🚀 4. Lokal Ishga Tushirish va Avtomatlashtirilgan Testlar
-
-Loyiha Node.js `v18+` standart kutubxonalarida yozilgan — qo‘shimcha pullik paketlar talab etilmaydi:
+## 🚀 6. Lokal Ishga Tushirish va Avtomatlashtirilgan Testlar (`10/10`)
 
 ```bash
-# 1. Repozitoriyni yuklab olish
 git clone https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti.git
 cd p11-servis-mijoz-kabineti
 
-# 2. Sintaksis va modullar butunligini tekshirish
-npm run lint:check
-
-# 3. Avtomatlashtirilgan testlarni ishga tushirish (Qabul va Rad etish — 6 ta test)
-npm test
-
-# 4. Lokal Full-Stack REST API + Veb-serverni ishga tushirish (http://localhost:3000)
-npm start
+npm run lint:check      # 9 ta JS modul va 2 ta HTML sahifa sintaksisi
+npm test                # 10 ta avtomatik test (4 domen + 2 API + 4 kiberxavfsizlik)
+npm start               # Lokal Full-Stack REST API server (http://localhost:3000)
 ```
-
-> *Windows PowerShell eslatmasi:* ExecutionPolicy cheklovi bo‘lsa `npm.cmd test` va `npm.cmd start` (yoki `node --test tests/*.test.js` va `node backend/server.js`) buyrug‘ini ishlating.
-
----
-
-## 🎬 5. 2–3 Daqiqalik Yakuniy Demo Yo‘riqnomasi (`A15`)
-
-1. **Muammo va Smeta versiyalari (30 soniya):** [Jonli Demo](https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/) ochiladi. `#ORD-101 (iPhone 14 Pro)` buyurtmasida mijoz dastlabki ekran almashtirish smetasini (`Smeta v1: 1 200 000 so'm`) tasdiqlagan, usta esa Charging IC nosozligini topib `Smeta v2: 1 650 000 so'm (+450 000 so'm)` kiritgan.
-2. **Qabul holati namoyishi (45 soniya):** Yuqoridagi `2. Qabul sinovi (Tasdiqlash)` yoki yashil `✓ Smeta v2 ni Tasdiqlash` tugmasi bosiladi — holat `Ta'mirlash jarayonida` ga o‘tadi va `📄 Elektron kvitansiya` ochiladi.
-3. **Rad etish va himoya qoidasi namoyishi (45 soniya):** `3. Rad etish va keyingi amal` bosilganda `Smeta v2` sabab bilan rad etiladi va mijoz `Faqat Smeta v1 (1 200 000 so'm) bo'yicha davom ettirish` ni tanlaydi; `4. Usta 409 Himoyasi sinovi` bosilganda esa tasdiqlanmagan smeta ustida usta ishni yakunlay olmasligi ko‘rsatiladi.
-
----
-
-## 🔄 6. Reliz va Avvalgi Versiyaga Qaytish (Rollback) Rejasi
-
-- **Demo reliz versiyasi:** `v1.1.0` (`GitHub Releases` + `GitHub Pages` avtomatik CD).
-- **Sifat darvozasi:** `.github/workflows/ci-cd.yml` ichida `deploy-release` bosqichi `needs: build-and-test` sharti bilan himoyalangan — kamida bitta avtomatik test xato bersa reliz to‘xtatiladi.
-- **Rollback qadamlari:**
-  ```bash
-  git revert HEAD --no-edit
-  git push origin main
-  ```
-  GitHub Actions 25 soniya ichida avvalgi barqaror reliz kodini qayta sinovdan o‘tkazib jonli GitHub Pages muhitiga tiklaydi.
-
----
-
-## 🔍 7. Loyiha Retrospektivasi (`A15.5`)
-
-1. **Nima yaxshi ishladi?**  
-   Biznes qoidani yagona universal modulda (`src/domain/estimatePolicy.js`, commit `d75e8c1`) ajratib yozganimiz tufayli aynan bitta kod bazasi ham Node.js REST API serverida, ham statik GitHub Pages muhitida, ham `tests/*.test.js` avtomatik testlarida 100% bir xil natija berdi.
-2. **Qanday qiyinchilik bo‘ldi?**  
-   Mijoz ikkinchi smetani (`v2`) rad etganda dastlabki tasdiqlangan `Smeta v1` ma’lumotlari yo‘qolib ketmasligi kerak edi. Ushbu holatni [UI/UX Prototip 3B-ekrani](./prototype.html) va `TEST-02` ([PR #1](https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/pull/1)) orqali modellashtirib, `CONTINUE_V1` keyingi amal mexanizmi bilan yechdik.
-3. **Keyingi versiyada (`v1.2.0`) nimani o‘zgartiramiz?**  
-   Yangi smeta kiritilishi bilan mijozga Telegram Bot webhook bildirishnomasini yuborish hamda ko‘p filialli servis markazlari uchun bulutli PostgreSQL (Supabase) bazasini ulash rejalashtirilgan.

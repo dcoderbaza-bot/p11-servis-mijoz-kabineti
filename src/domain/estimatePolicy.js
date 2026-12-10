@@ -252,9 +252,10 @@
       order.status = 'ESTIMATE_REJECTED';
       order.statusLabel = ORDER_STATUS_LABELS[order.status];
 
-      const previousApproved = order.estimates.find(
-        (e) => e.version < latest.version && (e.status === 'APPROVED' || e.status === 'SUPERSEDED')
-      );
+      const previousApproved = order.estimates
+        .slice()
+        .reverse()
+        .find((e) => e.version < latest.version && (e.status === 'APPROVED' || e.status === 'SUPERSEDED'));
 
       const nextActions = previousApproved
         ? [
@@ -321,25 +322,34 @@
     }
 
     if (actionId === 'CONTINUE_V1') {
-      const v1 = order.estimates.find((e) => e.version === 1);
-      if (!v1) {
+      const latest = getLatestEstimate(order);
+      const prevApproved =
+        order.estimates
+          .slice()
+          .reverse()
+          .find(
+            (e) =>
+              (!latest || e.version < latest.version) &&
+              (e.status === 'APPROVED' || e.status === 'SUPERSEDED')
+          ) || order.estimates.find((e) => e.version === 1);
+      if (!prevApproved) {
         return {
           accepted: false,
           code: 'ERR_NO_V1',
-          message: "Avvalgi Smeta v1 topilmadi."
+          message: "Avvalgi tasdiqlangan smeta topilmadi."
         };
       }
-      v1.status = 'APPROVED';
-      order.agreedVersion = v1.version;
-      order.agreedPrice = v1.totalPrice;
-      order.agreedDurationHours = v1.durationHours;
+      prevApproved.status = 'APPROVED';
+      order.agreedVersion = prevApproved.version;
+      order.agreedPrice = prevApproved.totalPrice;
+      order.agreedDurationHours = prevApproved.durationHours;
       order.status = 'IN_PROGRESS_PARTIAL';
       order.statusLabel = ORDER_STATUS_LABELS[order.status];
       order.history.push({
         at: timestamp,
         actor: 'MIJOZ',
         action: 'SMETA_V1_DOIRASIDA_DAVOM_ETTIRISH',
-        detail: `Mijoz qo'shimcha v2 ishini rad etib, faqat Smeta v1 (${v1.totalPrice.toLocaleString('ru-RU')} so'm) bo'yicha davom ettirishni tanladi.`
+        detail: `Mijoz yangi smetani rad etib, faqat Smeta v${prevApproved.version} (${prevApproved.totalPrice.toLocaleString('ru-RU')} so'm) bo'yicha davom ettirishni tanladi.`
       });
       return {
         accepted: true,
@@ -347,7 +357,7 @@
         orderStatus: order.status,
         statusLabel: order.statusLabel,
         agreedPrice: order.agreedPrice,
-        message: `Buyurtma faqat Smeta v1 (${v1.totalPrice.toLocaleString('ru-RU')} so'm) doirasida davom ettiriladi.`
+        message: `Buyurtma faqat Smeta v${prevApproved.version} (${prevApproved.totalPrice.toLocaleString('ru-RU')} so'm) doirasida davom ettiriladi.`
       };
     }
 

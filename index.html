@@ -3,247 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TechFix Kabinet (P11) — Telefon va noutbuk ta’mirlash servisining mijoz kabineti</title>
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';"
+  />
+  <title>TechFix P11 — Servis Kabineti va Analitika</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <!-- TOP NAVBAR -->
   <header class="navbar">
     <div class="navbar-inner">
       <div class="logo-group">
-        <div class="brand-mark">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
         </div>
         <div>
           <div class="nav-title jakarta">
-            TechFix Servis Kabineti
-            <span class="code-chip">P11 · DIK1305</span>
+            TechFix
+            <span class="code-chip">P11 · v1.2</span>
           </div>
-          <div class="nav-subtitle">Telefon va noutbuk ta’mirlash smeta versiyalari hamda shaffof mijoz roziligi platformasi</div>
         </div>
       </div>
 
       <div class="nav-controls">
-        <span class="engine-badge" id="engineBadge">● Yuklanmoqda...</span>
-        <button class="nav-btn" onclick="window.App.openTestModal()">🧪 Testlar (6/6 ✓)</button>
-        <a class="nav-btn" href="./prototype.html">📐 UX Prototip Studiyasi</a>
-        <button class="nav-btn" onclick="window.App.resetDemo()">↺ Demo tiklash</button>
-        <button class="nav-btn theme-toggle" id="themeToggleBtn" onclick="window.App.toggleTheme()" title="Kun / Tun rejimi">🌙</button>
+        <span class="engine-badge" id="engineBadge">● Tekshirilmoqda</span>
+        <button type="button" class="nav-btn" data-action="open-security">🛡️ Xavfsizlik</button>
+        <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (10/10)</button>
+        <a class="nav-btn" href="./prototype.html">📐 Prototip</a>
+        <button type="button" class="nav-btn theme-toggle" id="themeToggleBtn" data-action="toggle-theme" title="Kun / Tun">🌙</button>
+        <div class="user-session-pill" id="sessionUserBar" hidden>
+          <span class="session-name" id="sessionUserLabel"></span>
+          <button type="button" class="logout-btn" data-action="logout">Chiqish</button>
+        </div>
       </div>
     </div>
   </header>
 
   <main class="main-wrap">
-    <!-- BENTO KPI SUMMARY -->
-    <section class="kpi-grid" id="kpiStrip"></section>
+    <div id="toastBanner" class="toast-banner" role="alert">
+      <span id="toastText"></span>
+      <button type="button" class="toast-close" data-action="close-toast">✕</button>
+    </div>
 
-    <section class="demo-guide">
-      <div>
-        <strong style="color:var(--brand);">⚡ Namoyish ssenariysi (#ORD-101 · iPhone 14 Pro):</strong>
-        Mijoz dastlabki <strong>Smeta v1</strong> (ekran almashtirish — <span class="mono">1 200 000 so‘m</span>) ni tasdiqlagan. Usta ichki diagnostikada qo‘shimcha nosozlik topib <strong>Smeta v2</strong> (<span class="mono">1 650 000 so‘m</span>) yuborgan. Mijoz ikkala versiyani yonma-yon solishtirib <strong>Tasdiqlashi (Qabul)</strong> yoki <strong>Rad etishi (sabab + keyingi amal)</strong> mumkin.
+    <!-- ==================== AUTHENTICATION GATE ==================== -->
+    <section id="authView" class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-head">
+          <span class="sec-pill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
+          <h1 class="jakarta auth-title">Tizimga kirish</h1>
+          <p class="auth-sub">Mijoz va Usta hisoblari alohida vakolat bilan himoyalangan</p>
+        </div>
+
+        <div class="auth-role-switch" role="tablist">
+          <button type="button" class="auth-role-btn active" data-action="auth-tab" data-auth-role="MIJOZ">
+            👤 Mijoz kirishi
+          </button>
+          <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="USTA">
+            🔧 Usta kirishi
+          </button>
+        </div>
+
+        <form id="loginForm" class="auth-form" autocomplete="off">
+          <div class="field">
+            <label class="form-label" for="loginInput">Login</label>
+            <input type="text" id="loginInput" class="form-control mono" placeholder="jasur" maxlength="40" required />
+          </div>
+
+          <div class="field">
+            <label class="form-label" for="passwordInput">Parol</label>
+            <div class="pass-wrap">
+              <input type="password" id="passwordInput" class="form-control mono" placeholder="••••••••" maxlength="64" required />
+              <button type="button" class="pass-toggle" id="passToggleBtn" data-action="toggle-pass" title="Parolni ko‘rsatish">👁</button>
+            </div>
+          </div>
+
+          <div id="authErrorBox" class="auth-error" hidden></div>
+
+          <button type="submit" class="btn btn-primary btn-block">Kirish →</button>
+        </form>
+
+        <div class="demo-creds">
+          <div class="demo-creds-title">Tezkor sinov hisoblari (1-bosishda to‘ldirish):</div>
+          <div id="demoCredButtons" class="demo-cred-grid"></div>
+        </div>
       </div>
     </section>
 
-    <section class="tour-bar">
-      <div style="font-size:12.8px;font-weight:700;color:var(--brand);">
-        🎬 2 daqiqalik Interaktiv Demo Ssenariysi (#ORD-101):
+    <!-- ==================== AUTHENTICATED WORKSPACE ==================== -->
+    <section id="workspaceView" hidden>
+      <!-- STAFF NAVIGATION (USTA ONLY) -->
+      <div class="workspace-bar" id="staffNavBar" hidden>
+        <nav class="seg-tabs">
+          <button type="button" class="seg-tab active" data-action="switch-tab" data-tab="dashboard">📊 Dashboard</button>
+          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="orders">📦 Buyurtmalar <span class="tab-count" id="staffOrderCount">0</span></button>
+          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="technician">🔧 Diagnostika va Smeta</button>
+          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="reception">➕ Yangi qabul</button>
+        </nav>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="reset-demo">↺ Demo tiklash</button>
       </div>
-      <div class="tour-steps">
-        <button class="tour-btn" onclick="window.App.runDemoStep(1)">1. Dastlabki v1 vs v2 holat</button>
-        <button class="tour-btn" onclick="window.App.runDemoStep(2)">2. Qabul sinovi (Tasdiqlash)</button>
-        <button class="tour-btn" onclick="window.App.runDemoStep(3)">3. Rad etish va keyingi amal</button>
-        <button class="tour-btn" onclick="window.App.runDemoStep(4)">4. Usta 409 Himoyasi sinovi</button>
-      </div>
-    </section>
 
-    <div id="toastBanner" class="toast-banner"></div>
+      <!-- 1. ANALYTICS DASHBOARD (USTA) -->
+      <section id="tab-dashboard" class="tab-panel">
+        <div class="kpi-grid" id="dashboardKpis"></div>
+        <div class="dash-bento" id="dashboardWidgets"></div>
+      </section>
 
-    <!-- ROLE SWITCHER -->
-    <nav class="role-tabs">
-      <button class="role-tab active" data-role="customer" onclick="window.App.switchRole('customer')">
-        <div class="role-tab-title jakarta">
-          <span>👤 1. Mijoz shaxsiy kabineti</span>
-          <span class="status-pill st-WAITING_REAPPROVAL" id="pendingCountBadge">2 tasdiq</span>
+      <!-- 2. ORDERS & SMETA CABINET (MIJOZ = DEFAULT, USTA = READ-ONLY QUEUE) -->
+      <section id="tab-orders" class="tab-panel">
+        <div class="kpi-grid" id="customerKpis" hidden></div>
+
+        <div class="layout-2col" id="ordersLayout">
+          <aside class="card sidebar-card" id="ordersSidebar">
+            <div class="card-title jakarta">
+              <span>Buyurtmalar</span>
+              <span class="mono muted-sm" id="orderCountLabel">0</span>
+            </div>
+            <input type="text" id="searchOrderInput" class="search-input" placeholder="🔍 ID, ism yoki model..." maxlength="60" />
+            <div class="filter-chips">
+              <button type="button" class="f-chip active" data-action="set-filter" data-filter="ALL">Barchasi</button>
+              <button type="button" class="f-chip" data-action="set-filter" data-filter="PENDING">Tasdiq</button>
+              <button type="button" class="f-chip" data-action="set-filter" data-filter="ACTIVE">Jarayon</button>
+            </div>
+            <div id="orderList" class="order-list"></div>
+          </aside>
+
+          <div id="customerOrderDetail"></div>
         </div>
-        <div class="role-tab-desc">Smeta v1 va v2 ni solishtirish, tasdiqlash yoki rad etish hamda jarayonni kuzatish</div>
-      </button>
+      </section>
 
-      <button class="role-tab" data-role="technician" onclick="window.App.switchRole('technician')">
-        <div class="role-tab-title jakarta">
-          <span>🔧 2. Usta diagnostika studiyasi</span>
-        </div>
-        <div class="role-tab-desc">Diagnostika xulosasi, yangi smeta versiyasi yuborish va ta’mir holatini yangilash</div>
-      </button>
-
-      <button class="role-tab" data-role="reception" onclick="window.App.switchRole('reception')">
-        <div class="role-tab-title jakarta">
-          <span>📋 3. Servis qabulxonasi</span>
-        </div>
-        <div class="role-tab-desc">Yangi smartfon yoki noutbuk va mijoz shikoyatini bir zumda ro‘yxatga olish</div>
-      </button>
-    </nav>
-
-    <!-- 1-PANEL: MIJOZ KABINETI -->
-    <section id="panel-customer" class="role-panel active">
-      <div class="layout-2col">
-        <aside class="card">
+      <!-- 3. USTA DIAGNOSTIC STUDIO (USTA ONLY) -->
+      <section id="tab-technician" class="tab-panel">
+        <div class="card">
           <div class="card-title jakarta">
-            <span>Buyurtmalar navbati</span>
-            <span class="mono" style="font-size:12px;color:var(--muted);" id="orderCountLabel">3 ta</span>
+            <span>🔧 Diagnostika va smeta studiyasi</span>
+            <span class="status-pill st-REGISTERED">BR-P11 · 409 Himoya</span>
           </div>
-          <div class="search-wrap">
-            <input
-              type="text"
-              id="searchOrderInput"
-              class="search-input"
-              placeholder="🔍 Kvitansiya (ORD-101), ism yoki model..."
-            />
+
+          <div class="tech-top-bar">
+            <div class="tech-select-wrap">
+              <label class="form-label" for="techOrderSelect">Qurilma</label>
+              <select id="techOrderSelect" class="form-control"></select>
+            </div>
+            <div id="techOrderSummary" class="tech-summary-chip"></div>
           </div>
-          <div class="filter-chips">
-            <button class="f-chip active" data-filter="ALL" onclick="window.App.setFilter('ALL')">Barchasi</button>
-            <button class="f-chip" data-filter="PENDING" onclick="window.App.setFilter('PENDING')">Tasdiq kutmoqda</button>
-            <button class="f-chip" data-filter="ACTIVE" onclick="window.App.setFilter('ACTIVE')">Ta’mirda / Tayyor</button>
-          </div>
-          <div id="orderList" class="order-list"></div>
-        </aside>
 
-        <div id="customerOrderDetail"></div>
-      </div>
-    </section>
+          <div class="compare-grid">
+            <form id="estimateForm" class="est-box">
+              <div>
+                <div class="box-head">
+                  <strong class="jakarta">Yangi smeta (v1 / v2)</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="fill-sample">⚡ Namuna</button>
+                </div>
+                <div class="field">
+                  <label class="form-label" for="estDiagNote">Diagnostika xulosasi</label>
+                  <input type="text" id="estDiagNote" class="form-control" placeholder="Aniqlangan nosozlik..." maxlength="220" required />
+                </div>
+                <div class="field">
+                  <label class="form-label" for="estDuration">Muddat (soat)</label>
+                  <input type="number" id="estDuration" class="form-control mono" placeholder="24" min="1" max="720" required />
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label class="form-label" for="estItem1Title">1-qism / xizmat</label>
+                    <input type="text" id="estItem1Title" class="form-control" placeholder="OLED ekran" maxlength="100" required />
+                  </div>
+                  <div>
+                    <label class="form-label" for="estItem1Price">Narxi (so‘m)</label>
+                    <input type="number" id="estItem1Price" class="form-control mono" placeholder="1050000" min="1000" required />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label class="form-label" for="estItem2Title">2-qism / xizmat (ixtiyoriy)</label>
+                    <input type="text" id="estItem2Title" class="form-control" placeholder="Ish haqi" maxlength="100" />
+                  </div>
+                  <div>
+                    <label class="form-label" for="estItem2Price">Narxi (so‘m)</label>
+                    <input type="number" id="estItem2Price" class="form-control mono" placeholder="150000" min="0" />
+                  </div>
+                </div>
+              </div>
 
-    <!-- 2-PANEL: USTA PANELI -->
-    <section id="panel-technician" class="role-panel">
-      <div class="card">
-        <div class="card-title jakarta">
-          <span>🔧 Usta diagnostika va smeta studiyasi</span>
-          <span class="status-pill st-REGISTERED">BR-P11 Himoyasi Faol</span>
-        </div>
+              <div class="est-footer">
+                <div>
+                  <span class="muted-sm">Jami smeta:</span>
+                  <div class="mono total-live" id="liveEstimateTotal">0 so‘m</div>
+                </div>
+                <button type="submit" class="btn btn-primary">Yuborish →</button>
+              </div>
+            </form>
 
-        <div style="margin-bottom:16px;">
-          <label class="form-label">Boshqariladigan qurilmani tanlang:</label>
-          <select id="techOrderSelect" class="form-control" onchange="window.App.selectOrder(this.value)"></select>
-        </div>
-
-        <div id="techOrderSummary"></div>
-
-        <div class="compare-grid">
-          <form class="est-box" onsubmit="window.App.submitNewEstimate(event)">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;">
-                <strong class="jakarta" style="font-size:15.5px;">Yangi smeta versiyasini (v1 / v2) shakllantirish</strong>
-                <button type="button" class="btn btn-secondary" style="padding:6px 11px;font-size:12px;" onclick="window.App.fillSampleEstimate()">
-                  ⚡ Namuna to‘ldirish
+            <div class="est-box">
+              <div>
+                <strong class="jakarta">🛡️ Ta’mir holatini yangilash</strong>
+                <p class="muted-sm" style="margin-top:6px;">
+                  Mijoz tasdiqlamagan smeta ustida holatni o‘zgartirish <strong>409 Conflict</strong> bilan bloklanadi.
+                </p>
+                <div id="techCurrentEstimates" class="tech-mini-list"></div>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-primary" data-action="tech-status" data-status="IN_PROGRESS">
+                  ▶ Ta’mirda (IN_PROGRESS)
+                </button>
+                <button type="button" class="btn btn-success" data-action="tech-status" data-status="COMPLETED">
+                  ✓ Yakunlash (COMPLETED)
                 </button>
               </div>
-              <div style="margin-bottom:10px;">
-                <label class="form-label">Texnik diagnostika va aniqlangan nosozlik:</label>
-                <input type="text" id="estDiagNote" class="form-control" placeholder="Masalan: Quvvat kontrolleri qisqa tutashgan" required />
-              </div>
-              <div style="margin-bottom:10px;">
-                <label class="form-label">Ta’mirlash muddati (soatlarda):</label>
-                <input type="number" id="estDuration" class="form-control" placeholder="24" min="1" required />
-              </div>
-              <div class="form-grid">
-                <div>
-                  <label class="form-label">1-band (Qism yoki ish nomi):</label>
-                  <input type="text" id="estItem1Title" class="form-control" placeholder="OLED ekran moduli" oninput="window.App.updateLiveTotal()" required />
-                </div>
-                <div>
-                  <label class="form-label">1-band narxi (so‘m):</label>
-                  <input type="number" id="estItem1Price" class="form-control" placeholder="1050000" min="1000" oninput="window.App.updateLiveTotal()" required />
-                </div>
-              </div>
-              <div class="form-grid">
-                <div>
-                  <label class="form-label">2-band (Qo‘shimcha qism / ish):</label>
-                  <input type="text" id="estItem2Title" class="form-control" placeholder="Almashtirish va yig'ish" oninput="window.App.updateLiveTotal()" />
-                </div>
-                <div>
-                  <label class="form-label">2-band narxi (so‘m):</label>
-                  <input type="number" id="estItem2Price" class="form-control" placeholder="150000" min="0" oninput="window.App.updateLiveTotal()" />
-                </div>
-              </div>
-            </div>
-
-            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <div>
-                <span style="font-size:12px;color:var(--muted);">Hisoblangan jami smeta:</span>
-                <div class="mono" style="font-weight:800;font-size:16px;color:var(--brand);" id="liveEstimateTotal">0 so‘m</div>
-              </div>
-              <button type="submit" class="btn btn-primary">Smetani mijozga yuborish →</button>
-            </div>
-          </form>
-
-          <div class="est-box">
-            <div>
-              <strong class="jakarta" style="font-size:15.5px;">🛡️ Biznes qoida (BR-P11) asosida holatni o‘zgartirish</strong>
-              <p style="font-size:13px;color:var(--muted);margin-top:8px;">
-                Tizim mijoz huquqlarini himoya qiladi: agar amaldagi eng so‘nggi smeta versiyasi mijoz tomonidan tasdiqlanmagan bo‘lsa, ta’mirni boshlash yoki yakunlash so‘rovi avtomatik <strong>409 Conflict</strong> bilan bloklanadi.
-              </p>
-            </div>
-            <div class="btn-group" style="margin-top:18px;">
-              <button type="button" class="btn btn-primary" onclick="window.App.updateTechStatus('IN_PROGRESS')">
-                ▶ Ta’mirni davom ettirish (IN_PROGRESS)
-              </button>
-              <button type="button" class="btn btn-success" onclick="window.App.updateTechStatus('COMPLETED')">
-                ✓ Ta’mirni yakunlash (Topshirishga tayyor)
-              </button>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 3-PANEL: QABUL XODIMI PANELI -->
-    <section id="panel-reception" class="role-panel">
-      <div class="card">
-        <div class="card-title jakarta">📋 Servis qabulxonasi — Yangi qurilma va shikoyatni ro‘yxatga olish</div>
-        <form onsubmit="window.App.registerOrder(event)">
-          <div class="form-grid">
-            <div>
-              <label class="form-label">Mijoz F.I.Sh.:</label>
-              <input type="text" id="recName" class="form-control" placeholder="Masalan: Aliyev Bekzod" required />
+      <!-- 4. RECEPTION FORM (USTA ONLY) -->
+      <section id="tab-reception" class="tab-panel">
+        <div class="card" style="max-width:780px;">
+          <div class="card-title jakarta">➕ Yangi qurilma qabuli</div>
+          <form id="receptionForm">
+            <div class="form-grid">
+              <div>
+                <label class="form-label" for="recName">Mijoz F.I.Sh.</label>
+                <input type="text" id="recName" class="form-control" placeholder="Azizov Jasur" maxlength="80" required />
+              </div>
+              <div>
+                <label class="form-label" for="recPhone">Telefon</label>
+                <input type="text" id="recPhone" class="form-control mono" placeholder="+998 90 123 45 67" maxlength="25" required />
+              </div>
+              <div>
+                <label class="form-label" for="recType">Toifa</label>
+                <select id="recType" class="form-control">
+                  <option value="Smartfon">📱 Smartfon</option>
+                  <option value="Noutbuk">💻 Noutbuk</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label class="form-label">Telefon raqami:</label>
-              <input type="text" id="recPhone" class="form-control" placeholder="+998 90 999 88 77" required />
+            <div class="form-grid">
+              <div>
+                <label class="form-label" for="recModel">Qurilma modeli</label>
+                <input type="text" id="recModel" class="form-control" placeholder="Samsung Galaxy S24" maxlength="90" required />
+              </div>
+              <div>
+                <label class="form-label" for="recSerial">Seriya / IMEI</label>
+                <input type="text" id="recSerial" class="form-control mono" placeholder="SN-7721" maxlength="40" />
+              </div>
             </div>
-            <div>
-              <label class="form-label">Qurilma toifasi:</label>
-              <select id="recType" class="form-control">
-                <option value="Smartfon">📱 Smartfon</option>
-                <option value="Noutbuk">💻 Noutbuk</option>
-              </select>
+            <div class="field">
+              <label class="form-label" for="recComplaint">Shikoyat</label>
+              <input type="text" id="recComplaint" class="form-control" placeholder="Quvvat olmayapti..." maxlength="240" required />
             </div>
-          </div>
-          <div class="form-grid">
-            <div>
-              <label class="form-label">Qurilma aniq modeli:</label>
-              <input type="text" id="recModel" class="form-control" placeholder="Samsung Galaxy S24 Ultra / MacBook Pro 14" required />
-            </div>
-            <div>
-              <label class="form-label">Seriya / IMEI raqami:</label>
-              <input type="text" id="recSerial" class="form-control mono" placeholder="SN-S24U-7721" />
-            </div>
-          </div>
-          <div style="margin-bottom:16px;">
-            <label class="form-label">Mijoz shikoyati va birlamchi holat izohi:</label>
-            <input type="text" id="recComplaint" class="form-control" placeholder="Quvvat olmayapti, Type-C ulagichi bo'shab qolgan" required />
-          </div>
-          <button type="submit" class="btn btn-primary">+ Kvitansiya ochish va navbatga qo‘shish</button>
-        </form>
-      </div>
+            <button type="submit" class="btn btn-primary">+ Kvitansiya ochish</button>
+          </form>
+        </div>
+      </section>
     </section>
   </main>
 
-  <!-- JONLI AVTOMATIK TESTLAR VA KVITANSIYA MODAL OYNASI -->
-  <div class="modal-backdrop" id="appModal" onclick="if(event.target===this)window.App.closeModal()">
+  <!-- MODAL (SECURITY AUDIT / TESTS / RECEIPT) -->
+  <div class="modal-backdrop" id="appModal">
     <div class="modal-card" id="appModalContent"></div>
   </div>
 
   <script src="./src/domain/estimatePolicy.js"></script>
+  <script src="./src/security/securityPolicy.js"></script>
   <script src="./data/seedOrders.js"></script>
   <script src="./js/app.js"></script>
 </body>
