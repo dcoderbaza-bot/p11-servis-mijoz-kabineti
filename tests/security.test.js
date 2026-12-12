@@ -106,3 +106,68 @@ test('SEC-04 [BRUTE-FORCE & DB BLOCK]: 5 marta xato paroldan so‘ng 429 qaytara
     assert.equal(dbLeakRes.status, 404);
   });
 });
+
+test('SEC-05 [SUPERADMIN RBAC & USER MGMT]: Usta /api/admin/users ga 403 oladi; SuperAdmin hisob yaratadi, bloklaydi va SoD saqlanadi', async () => {
+  await withServer(async (baseUrl) => {
+    const staff = await loginAs(baseUrl, 'usta', 'Usta#2026');
+    const staffDeny = await fetch(`${baseUrl}/api/admin/users`, {
+      headers: { Authorization: `Bearer ${staff.body.token}` }
+    });
+    assert.equal(staffDeny.status, 403);
+    assert.equal((await staffDeny.json()).code, 'ERR_FORBIDDEN_ADMIN');
+
+    const admin = await loginAs(baseUrl, 'superadmin', 'SuperAdmin#2026');
+    assert.equal(admin.status, 200);
+    assert.equal(admin.body.user.role, 'SUPERADMIN');
+
+    const listRes = await fetch(`${baseUrl}/api/admin/users`, {
+      headers: { Authorization: `Bearer ${admin.body.token}` }
+    });
+    assert.equal(listRes.status, 200);
+    const listBody = await listRes.json();
+    assert.equal(listBody.users.length, 5);
+    assert.equal(listBody.users[0].passwordHash, undefined);
+    assert.equal(listBody.users[0].salt, undefined);
+
+    const createRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${admin.body.token}`
+      },
+      body: JSON.stringify({
+        login: 'alisher.usta',
+        password: 'NewUser#2026',
+        role: 'USTA',
+        fullName: 'Usta Alisher',
+        phone: '+998 90 111 22 33'
+      })
+    });
+    assert.equal(createRes.status, 201);
+
+    const createdLogin = await loginAs(baseUrl, 'alisher.usta', 'NewUser#2026');
+    assert.equal(createdLogin.status, 200);
+
+    const toggleRes = await fetch(`${baseUrl}/api/admin/users/alisher.usta/toggle`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.body.token}` }
+    });
+    assert.equal(toggleRes.status, 200);
+
+    const disabledLogin = await loginAs(baseUrl, 'alisher.usta', 'NewUser#2026');
+    assert.equal(disabledLogin.status, 403);
+    assert.equal(disabledLogin.body.code, 'ERR_ACCOUNT_DISABLED');
+
+    // Majburiyatlar taqsimoti (SoD): SuperAdmin ham mijoz o'rniga smetani tasdiqlay olmaydi
+    const adminSod = await fetch(`${baseUrl}/api/orders/ORD-101/decision`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${admin.body.token}`
+      },
+      body: JSON.stringify({ decision: 'APPROVE', version: 2 })
+    });
+    assert.equal(adminSod.status, 403);
+    assert.equal((await adminSod.json()).code, 'ERR_FORBIDDEN_SOD');
+  });
+});

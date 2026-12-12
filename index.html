@@ -24,7 +24,7 @@
         <div>
           <div class="nav-title jakarta">
             TechFix
-            <span class="code-chip">P11 · v1.2</span>
+            <span class="code-chip">P11 · v1.3</span>
           </div>
         </div>
       </div>
@@ -32,7 +32,7 @@
       <div class="nav-controls">
         <span class="engine-badge" id="engineBadge">● Tekshirilmoqda</span>
         <button type="button" class="nav-btn" data-action="open-security">🛡️ Xavfsizlik</button>
-        <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (10/10)</button>
+        <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (12/12)</button>
         <a class="nav-btn" href="./prototype.html">📐 Prototip</a>
         <button type="button" class="nav-btn theme-toggle" id="themeToggleBtn" data-action="toggle-theme" title="Kun / Tun">🌙</button>
         <div class="user-session-pill" id="sessionUserBar" hidden>
@@ -55,15 +55,18 @@
         <div class="auth-head">
           <span class="sec-pill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
           <h1 class="jakarta auth-title">Tizimga kirish</h1>
-          <p class="auth-sub">Mijoz va Usta hisoblari alohida vakolat bilan himoyalangan</p>
+          <p class="auth-sub">Mijoz, Usta va SuperAdmin hisoblari 3-rolli RBAC bilan himoyalangan</p>
         </div>
 
         <div class="auth-role-switch" role="tablist">
           <button type="button" class="auth-role-btn active" data-action="auth-tab" data-auth-role="MIJOZ">
-            👤 Mijoz kirishi
+            👤 Mijoz
           </button>
           <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="USTA">
-            🔧 Usta kirishi
+            🔧 Usta
+          </button>
+          <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="SUPERADMIN">
+            👑 SuperAdmin
           </button>
         </div>
 
@@ -92,9 +95,10 @@
 
     <!-- ==================== AUTHENTICATED WORKSPACE ==================== -->
     <section id="workspaceView" hidden>
-      <!-- STAFF NAVIGATION (USTA ONLY) -->
+      <!-- STAFF & SUPERADMIN NAVIGATION -->
       <div class="workspace-bar" id="staffNavBar" hidden>
         <nav class="seg-tabs">
+          <button type="button" class="seg-tab" id="adminNavTab" data-action="switch-tab" data-tab="admin" hidden>👑 SuperAdmin</button>
           <button type="button" class="seg-tab active" data-action="switch-tab" data-tab="dashboard">📊 Dashboard</button>
           <button type="button" class="seg-tab" data-action="switch-tab" data-tab="orders">📦 Buyurtmalar <span class="tab-count" id="staffOrderCount">0</span></button>
           <button type="button" class="seg-tab" data-action="switch-tab" data-tab="technician">🔧 Diagnostika va Smeta</button>
@@ -102,6 +106,75 @@
         </nav>
         <button type="button" class="btn btn-secondary btn-sm" data-action="reset-demo">↺ Demo tiklash</button>
       </div>
+
+      <!-- 0. SUPERADMIN CONTROL CENTER (SUPERADMIN ONLY) -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="kpi-grid" id="adminKpis"></div>
+
+        <div class="dash-bento">
+          <div class="card">
+            <div class="card-title jakarta">
+              <span>👥 Foydalanuvchilar boshqaruvi (RBAC)</span>
+              <span class="status-pill role-SUPERADMIN">Faqat SuperAdmin</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="action-table">
+                <thead>
+                  <tr><th>Login</th><th>F.I.Sh.</th><th>Rol</th><th>Holat</th><th></th></tr>
+                </thead>
+                <tbody id="adminUsersTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title jakarta">
+              <span>➕ Yangi hisob yaratish</span>
+              <span class="muted-sm mono">Salted SHA-256</span>
+            </div>
+            <form id="createUserForm" autocomplete="off">
+              <div class="form-grid">
+                <div>
+                  <label class="form-label" for="newUserName">F.I.Sh.</label>
+                  <input type="text" id="newUserName" class="form-control" placeholder="Karimova Malika" maxlength="80" required />
+                </div>
+                <div>
+                  <label class="form-label" for="newUserRole">Rol</label>
+                  <select id="newUserRole" class="form-control">
+                    <option value="USTA">🔧 Usta (Xodim)</option>
+                    <option value="MIJOZ">👤 Mijoz</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label class="form-label" for="newUserLogin">Login</label>
+                  <input type="text" id="newUserLogin" class="form-control mono" placeholder="malika.usta" maxlength="32" required />
+                </div>
+                <div>
+                  <label class="form-label" for="newUserPass">Parol (≥ 6 belgi)</label>
+                  <input type="password" id="newUserPass" class="form-control mono" placeholder="••••••••" minlength="6" maxlength="64" required />
+                </div>
+              </div>
+              <div class="field">
+                <label class="form-label" for="newUserPhone">Telefon</label>
+                <input type="text" id="newUserPhone" class="form-control mono" placeholder="+998 90 555 44 33" maxlength="25" />
+              </div>
+              <button type="submit" class="btn btn-primary">+ Hisobni yaratish</button>
+            </form>
+          </div>
+
+          <div class="card dash-full">
+            <div class="card-title jakarta">
+              <span>🛡️ Jonli Kiberxavfsizlik Audit Jurnali</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="admin-unlock">🔓 Brute-Force qulflarini tozalash</button>
+              </div>
+            </div>
+            <div id="adminAuditList" class="history-list"></div>
+          </div>
+        </div>
+      </section>
 
       <!-- 1. ANALYTICS DASHBOARD (USTA) -->
       <section id="tab-dashboard" class="tab-panel">

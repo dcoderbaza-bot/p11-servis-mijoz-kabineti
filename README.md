@@ -2,8 +2,8 @@
 
 [![CI/CD — Testlar va GitHub Pages](https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions)
 ![Loyiha kodi](https://img.shields.io/badge/DIK1305-P11_Loyiha-2563eb)
-![Reliz](https://img.shields.io/badge/Release-v1.2.0-059669)
-![Security](https://img.shields.io/badge/Security-RBAC_%2B_IDOR_%2B_CSP-0f172a)
+![Reliz](https://img.shields.io/badge/Release-v1.3.0-059669)
+![Security](https://img.shields.io/badge/Security-3_Role_RBAC_%2B_IDOR_%2B_CSP-0f172a)
 
 > **Universitet:** Cyber University · Dasturiy injiniringga kirish (`DIK1305`, 2026–2027 o‘quv yili)  
 > **Talaba:** Temirov Dilshod Dilmurod o‘g‘li (`SWE25-102A`)  
@@ -15,8 +15,9 @@
 
 | Muhit / Dalil | To‘g‘ridan-to‘g‘ri havola |
 | :--- | :--- |
-| **🚀 Ishlaydigan Yakuniy Mini-Ilova (`v1.2.0`)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/** |
-| **📐 Bosiladigan UI/UX Prototip Studiyasi (`A10`)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/prototype.html** |
+| **🚀 Jonli Full-Stack Ilova (Vercel + Real Backend)** | **https://p11-servis-mijoz-kabineti.vercel.app/** |
+| **🌐 Zaxira Statik Ilova (GitHub Pages)** | **https://dcoderbaza-bot.github.io/p11-servis-mijoz-kabineti/** |
+| **📐 Bosiladigan UI/UX Prototip Studiyasi (`A10`)** | **https://p11-servis-mijoz-kabineti.vercel.app/prototype.html** |
 | **🔀 Asosiy Biznes Qoidasi Merged PR (`#1`)** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/pull/1** |
 | **✨ Zamonaviy SaaS Dizayn va Demo Stend PRs (`#2`, `#3`)** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/pulls?q=is%3Apr+is%3Aclosed** |
 | **✅ GitHub Actions CI/CD Avtomatik Testlar** | **https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti/actions** |
@@ -24,16 +25,15 @@
 
 ---
 
-## 🔐 1. Alohida Login va Parol (`Usta` va `Mijoz` rollari)
+## 🔐 1. 3-Rolli RBAC Arxitekturasi (`SuperAdmin`, `Usta`, `Mijoz`)
 
-`v1.2.0` relizida **Usta** va **Mijoz** uchun to‘liq ajratilgan autentifikatsiya hamda rolga asoslangan kirish nazorati (`RBAC` + `IDOR` himoyasi) joriy etilgan:
+`v1.3.0` relizida kiberxavfsizlik talablariga muvofiq default login/parollar sayt interfeysidan olib tashlandi hamda **3 darajali RBAC** joriy etildi:
 
-| Rol | Login | Parol | Kirish doirasi va vakolat |
-| :--- | :--- | :--- | :--- |
-| **🔧 Usta / Qabul** | `usta` | `Usta#2026` | Analitik Dashboard, yangi buyurtma ochish, `Smeta v1/v2` yuborish, ta’mir holatini boshqarish (*mijoz o‘rniga smeta tasdiqlay olmaydi — `403`*) |
-| **👤 Mijoz (`#ORD-101`)** | `jasur` | `Mijoz#101` | Faqat o‘z buyurtmasi (`iPhone 14 Pro`), `Smeta v1 vs v2` solishtiruvi, **Tasdiqlash** yoki **Rad etish** + elektron kvitansiya |
-| **👤 Mijoz (`#ORD-102`)** | `madina` | `Mijoz#102` | Faqat o‘z buyurtmasi (`ASUS VivoBook 15 OLED`), `Smeta v1` (`680 000 so'm`) tasdig‘i va jarayon progressi |
-| **👤 Mijoz (`#ORD-103`)** | `sardor` | `Mijoz#103` | Faqat o‘z buyurtmasi (`MacBook Air M2`), diagnostika navbati va qabul kvitansiyasi |
+| Rol | Kirish doirasi va vakolatlar |
+| :--- | :--- |
+| **👑 SuperAdmin** | Boshqaruv markazi (`/api/admin/*`), yangi `USTA`/`MIJOZ` hisoblari yaratish, hisoblarni bloklash/faollashtirish, to‘liq xavfsizlik audit jurnali, Brute-Force qulflarini tozalash, Analitik Dashboard *(mijoz o‘rniga smeta tasdiqlay olmaydi — `403 SoD`)* |
+| **🔧 Usta / Qabul** | Analitik Dashboard, barcha buyurtmalar, yangi qabul, `Smeta v1/v2` yuborish va ta’mir holatini boshqarish *(Admin paneliga — `403`, mijoz qaroriga — `403 SoD`)* |
+| **👤 Mijoz** | `IDOR` himoyasi bilan faqat o‘z buyurtmasi, `Smeta v1 vs v2` solishtiruvi, **Tasdiqlash / Rad etish** va elektron kvitansiya |
 
 ---
 
@@ -81,7 +81,10 @@
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Brute-Force `5/60s` | Login va parolni tekshirish, HMAC token berish |
 | `POST` | `/api/auth/logout` | Token / Cookie | Sessiyani bekor qilish (`JTI revocation`) |
-| `GET` | `/api/security/audit` | `USTA` / `MIJOZ` | Faol kiberhimoya qatlamlari va xavfsizlik jurnali |
+| `GET/POST` | `/api/admin/users` | Faqat `SUPERADMIN` | Hisoblar ro‘yxati (`salt/hash` yashirin) va yangi `USTA/MIJOZ` yaratish |
+| `POST` | `/api/admin/users/:login/toggle` | Faqat `SUPERADMIN` | Hisobni bloklash (`403 ERR_ACCOUNT_DISABLED`) yoki faollashtirish |
+| `POST` | `/api/admin/unlock` | Faqat `SUPERADMIN` | Barcha Brute-Force va IP Rate-Limit qulflarini tozalash |
+| `GET` | `/api/security/audit` | `SUPERADMIN` / `USTA` / `MIJOZ` | Faol kiberhimoya qatlamlari va xavfsizlik jurnali |
 | `GET` | `/api/orders?q=...` | Auth + `IDOR` filtri | Ruxsat etilgan buyurtmalar va `v1 vs v2` farqi |
 | `POST` | `/api/orders` | Faqat `USTA` | Yangi qurilmani ro‘yxatga olish |
 | `POST` | `/api/orders/:id/estimates` | Faqat `USTA` | `Smeta v1` yoki `Smeta v2` yuborish |
@@ -91,13 +94,13 @@
 
 ---
 
-## 🚀 6. Lokal Ishga Tushirish va Avtomatlashtirilgan Testlar (`10/10`)
+## 🚀 6. Lokal Ishga Tushirish va Avtomatlashtirilgan Testlar (`12/12`)
 
 ```bash
 git clone https://github.com/dcoderbaza-bot/p11-servis-mijoz-kabineti.git
 cd p11-servis-mijoz-kabineti
 
-npm run lint:check      # 9 ta JS modul va 2 ta HTML sahifa sintaksisi
-npm test                # 10 ta avtomatik test (4 domen + 2 API + 4 kiberxavfsizlik)
+npm run lint:check      # 10 ta JS modul va 2 ta HTML sahifa sintaksisi
+npm test                # 12 ta avtomatik test (4 domen + 3 API/Vercel + 5 kiberxavfsizlik)
 npm start               # Lokal Full-Stack REST API server (http://localhost:3000)
 ```

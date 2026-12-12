@@ -8,8 +8,9 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'p11_techfix_orders_v2';
-  const SESSION_KEY = 'p11_techfix_session_v2';
+  const STORAGE_KEY = 'p11_techfix_orders_v3';
+  const USERS_STORAGE_KEY = 'p11_techfix_users_v3';
+  const SESSION_KEY = 'p11_techfix_session_v3';
   const THEME_KEY = 'p11_techfix_theme';
 
   const esc = window.SecurityPolicy.escapeHtml;
@@ -22,10 +23,16 @@
   let activeStaffTab = 'dashboard';
   let allOrders = [];
   let orders = [];
+  let adminUsers = [];
+  let adminAudit = { events: [], activeLocks: 0 };
   let selectedOrderId = 'ORD-101';
   let activeFilter = 'ALL';
   let searchQuery = '';
   const localSecurityEvents = [];
+
+  function isStaffRole(role) {
+    return role === 'USTA' || role === 'SUPERADMIN';
+  }
 
   function recordLocalSecEvent(type, actor, detail) {
     localSecurityEvents.unshift({
@@ -116,6 +123,22 @@
     } catch {}
   }
 
+  function loadLocalUsers() {
+    try {
+      const saved = localStorage.getItem(USERS_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    const seed = window.SecurityPolicy.getDefaultAccounts();
+    saveLocalUsers(seed);
+    return seed;
+  }
+
+  function saveLocalUsers(list) {
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
   function saveSession(user, token) {
     currentUser = user;
     authToken = token || null;
@@ -193,13 +216,16 @@
 
   // ==================== AUTH UI ====================
   function setAuthRoleTab(role) {
-    authTabRole = role === 'USTA' ? 'USTA' : 'MIJOZ';
+    authTabRole = role === 'SUPERADMIN' ? 'SUPERADMIN' : role === 'USTA' ? 'USTA' : 'MIJOZ';
     document.querySelectorAll('.auth-role-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.authRole === authTabRole);
     });
     const loginEl = document.getElementById('loginInput');
     const passEl = document.getElementById('passwordInput');
-    if (loginEl) loginEl.placeholder = authTabRole === 'USTA' ? 'Usta logini' : 'Mijoz logini';
+    if (loginEl) {
+      loginEl.placeholder =
+        authTabRole === 'SUPERADMIN' ? 'SuperAdmin logini' : authTabRole === 'USTA' ? 'Usta logini' : 'Mijoz logini';
+    }
     if (loginEl) loginEl.value = '';
     if (passEl) passEl.value = '';
     const errBox = document.getElementById('authErrorBox');
@@ -228,7 +254,13 @@
       }
       saveSession(result.user, result.token);
     } else {
-      result = await window.SecurityPolicy.verifyCredentials(login, password, localLoginGuard, 'browser');
+      result = await window.SecurityPolicy.verifyCredentials(
+        login,
+        password,
+        localLoginGuard,
+        'browser',
+        loadLocalUsers()
+      );
       if (!result.accepted) {
         recordLocalSecEvent(result.code, login, result.message);
         errBox.textContent = result.message;
@@ -241,7 +273,7 @@
 
     document.getElementById('passwordInput').value = '';
     hideToast();
-    activeStaffTab = currentUser.role === 'USTA' ? 'dashboard' : 'orders';
+    activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';
     activeFilter = 'ALL';
     searchQuery = '';
     const sInput = document.getElementById('searchOrderInput');
@@ -282,10 +314,13 @@
     authView.hidden = true;
     wsView.hidden = false;
     userBar.hidden = false;
-    const roleIcon = currentUser.role === 'USTA' ? '🔧' : '👤';
+    const roleIcon = currentUser.role === 'SUPERADMIN' ? '👑' : currentUser.role === 'USTA' ? '🔧' : '👤';
     userLbl.textContent = `${roleIcon} ${currentUser.fullName}`;
 
-    if (currentUser.role === 'USTA') {
+    const adminTabBtn = document.getElementById('adminNavTab');
+    if (adminTabBtn) adminTabBtn.hidden = currentUser.role !== 'SUPERADMIN';
+
+    if (isStaffRole(currentUser.role)) {
       staffNav.hidden = false;
       custKpis.hidden = true;
       sidebar.hidden = false;
@@ -299,8 +334,11 @@
   }
 
   function switchStaffTab(tabName) {
-    if (currentUser && currentUser.role !== 'USTA') {
+    if (currentUser && !isStaffRole(currentUser.role)) {
       tabName = 'orders';
+    }
+    if (tabName === 'admin' && (!currentUser || currentUser.role !== 'SUPERADMIN')) {
+      tabName = 'dashboard';
     }
     activeStaffTab = tabName;
     document.querySelectorAll('.seg-tab').forEach((btn) => {
@@ -314,6 +352,188 @@
   async function enterWorkspace() {
     updateShellVisibility();
     await fetchOrders();
+    if (currentUser && currentUser.role === 'SUPERADMIN') {
+      await fetchAdminData();
+    }
+  }
+
+  async function fetchAdminData() {
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    if (apiOnline) {
+      try {
+        const [uRes, aRes] = await Promise.all([
+          fetch('./api/admin/users', { headers: authHeaders() }),
+          fetch('./api/security/audit', { headers: authHeaders() })
+        ]);
+        if (uRes.ok) {
+          const uData = await uRes.json();
+          adminUsers = uData.users || [];
+        }
+        if (aRes.ok) {
+          const aData = await aRes.json();
+          adminAudit = { events: aData.events || [], activeLocks: aData.activeLocks || 0 };
+        }
+      } catch {}
+    } else {
+      adminUsers = loadLocalUsers().map(window.SecurityPolicy.toPublicUser);
+      adminAudit = { events: localSecurityEvents, activeLocks: localLoginGuard.activeLockCount() };
+    }
+    renderAdminPanel();
+  }
+
+  function renderAdminPanel() {
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    const kpiBox = document.getElementById('adminKpis');
+    const tbody = document.getElementById('adminUsersTable');
+    const auditEl = document.getElementById('adminAuditList');
+    if (!kpiBox || !tbody || !auditEl) return;
+
+    const totalUsers = adminUsers.length;
+    const activeUsers = adminUsers.filter((u) => u.active).length;
+    const blockedUsers = totalUsers - activeUsers;
+    const totalAgreed = allOrders.reduce((s, o) => s + (Number(o.agreedPrice) || 0), 0);
+    const blockedEvents = (adminAudit.events || []).filter((e) => /BLOCK|403|429|409|FORBIDDEN/i.test(e.type)).length;
+
+    kpiBox.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Tizim hisoblari (RBAC)</span><span class="status-pill role-SUPERADMIN">3 rol</span></div>
+        <div class="kpi-value mono">${totalUsers} ta</div>
+        <div class="kpi-foot"><span>Faol: <strong>${activeUsers}</strong></span><span>Bloklangan: <strong>${blockedUsers}</strong></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Servis aylanmasi</span><span class="status-pill st-IN_PROGRESS">${allOrders.length} buyurtma</span></div>
+        <div class="kpi-value mono">${formatShortMoney(totalAgreed)}</div>
+        <div class="kpi-foot"><span>Tasdiqlangan smeta</span><span>Barcha filiallar</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Xavfsizlik hodisalari</span><span class="status-pill ${blockedEvents ? 'st-ESTIMATE_REJECTED' : 'st-IN_PROGRESS'}">${blockedEvents} blok</span></div>
+        <div class="kpi-value mono">${(adminAudit.events || []).length} yozuv</div>
+        <div class="kpi-foot"><span>Faol Brute-Force qulf:</span><span class="mono">${adminAudit.activeLocks || 0}</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Himoya va Rejim</span><span class="status-pill st-IN_PROGRESS">6 qatlam</span></div>
+        <div class="kpi-value" style="font-size:17px;">${apiOnline ? 'Vercel / REST API' : 'Web Engine'}</div>
+        <div class="kpi-foot"><span>Salted SHA-256 · HMAC</span><span>Strict CSP</span></div>
+      </div>
+    `;
+
+    tbody.innerHTML = adminUsers
+      .map((u) => {
+        const isSelf = u.login === 'superadmin' || u.login === currentUser.login;
+        const roleBadge = u.role === 'SUPERADMIN' ? '👑 SUPERADMIN' : u.role === 'USTA' ? '🔧 USTA' : '👤 MIJOZ';
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700;">${esc(u.login)}</td>
+            <td><strong>${esc(u.fullName)}</strong><div class="muted-sm">${esc(u.phone || '')}</div></td>
+            <td><span class="status-pill role-${esc(u.role)}">${roleBadge}</span></td>
+            <td><span class="status-pill ${u.active ? 'st-IN_PROGRESS' : 'st-ESTIMATE_REJECTED'}">${u.active ? '● Faol' : '✕ Bloklangan'}</span></td>
+            <td style="text-align:right;">
+              ${
+                isSelf
+                  ? '<span class="muted-sm">Himoyalangan</span>'
+                  : `<button type="button" class="btn btn-sm ${u.active ? 'btn-secondary' : 'btn-success'}" data-action="admin-toggle-user" data-login="${esc(u.login)}">${u.active ? 'Bloklash' : 'Faollashtirish'}</button>`
+              }
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const evs = adminAudit.events || [];
+    auditEl.innerHTML = evs.length
+      ? evs
+          .slice(0, 12)
+          .map(
+            (ev) => `
+          <div class="history-entry" style="justify-content:space-between;">
+            <span><strong class="mono">${esc(ev.type)}</strong> · <span class="mono">${esc(ev.actor)}</span> — ${esc(ev.detail)}</span>
+            <span class="mono muted-sm">${esc(formatTime(ev.at))}</span>
+          </div>
+        `
+          )
+          .join('')
+      : '<div class="sec-item muted-sm">Hozircha audit hodisalari qayd etilmagan.</div>';
+  }
+
+  async function handleCreateUser(event) {
+    event.preventDefault();
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    const payload = {
+      fullName: document.getElementById('newUserName').value.trim(),
+      role: document.getElementById('newUserRole').value,
+      login: document.getElementById('newUserLogin').value.trim().toLowerCase(),
+      password: document.getElementById('newUserPass').value,
+      phone: document.getElementById('newUserPhone').value.trim()
+    };
+
+    if (apiOnline) {
+      const res = await fetch('./api/admin/users', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.message || 'Hisob yaratilmadi.', true);
+        return;
+      }
+      showToast(data.message, false);
+      event.target.reset();
+      await fetchAdminData();
+      return;
+    }
+
+    const users = loadLocalUsers();
+    const created = await window.SecurityPolicy.createAccountRecord(payload, users);
+    if (!created.accepted) {
+      showToast(created.message, true);
+      return;
+    }
+    users.push(created.account);
+    saveLocalUsers(users);
+    recordLocalSecEvent('ADMIN_USER_CREATED', currentUser.login, `Yangi ${created.account.role} hisobi: ${created.account.login}`);
+    showToast(`Yangi ${created.account.role} hisobi («${created.account.login}») yaratildi.`, false);
+    event.target.reset();
+    await fetchAdminData();
+  }
+
+  async function toggleUserStatus(targetLogin) {
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    if (apiOnline) {
+      const res = await fetch(`./api/admin/users/${encodeURIComponent(targetLogin)}/toggle`, {
+        method: 'POST',
+        headers: authHeaders()
+      });
+      const data = await res.json();
+      showToast(data.message || 'Holat yangilandi.', !res.ok);
+      await fetchAdminData();
+      return;
+    }
+
+    if (targetLogin === 'superadmin') return;
+    const users = loadLocalUsers();
+    const target = users.find((u) => u.login === targetLogin);
+    if (!target) return;
+    target.active = target.active === false;
+    saveLocalUsers(users);
+    recordLocalSecEvent('ADMIN_USER_STATUS', currentUser.login, `${target.login} -> ${target.active ? 'Faol' : 'Bloklangan'}`);
+    showToast(`${target.fullName} ${target.active ? 'faollashtirildi' : 'bloklandi'}.`, false);
+    await fetchAdminData();
+  }
+
+  async function unlockBruteForceLocks() {
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    if (apiOnline) {
+      const res = await fetch('./api/admin/unlock', { method: 'POST', headers: authHeaders() });
+      const data = await res.json();
+      showToast(data.message, !res.ok);
+      await fetchAdminData();
+      return;
+    }
+    localLoginGuard.clearAll();
+    recordLocalSecEvent('ADMIN_UNLOCK_LOCKS', currentUser.login, 'Brute-Force qulflari tozalandi');
+    showToast('Barcha Brute-Force qulflari tozalandi.', false);
+    await fetchAdminData();
   }
 
   // ==================== DATA & FILTERING ====================
@@ -486,7 +706,7 @@
   }
 
   function renderStaffDashboard() {
-    if (!currentUser || currentUser.role !== 'USTA') return;
+    if (!currentUser || !isStaffRole(currentUser.role)) return;
     const kpiEl = document.getElementById('dashboardKpis');
     const widgetsEl = document.getElementById('dashboardWidgets');
     const countBadge = document.getElementById('staffOrderCount');
@@ -963,7 +1183,7 @@
 
   // ==================== TECHNICIAN PANEL ====================
   function renderTechnicianPanel() {
-    if (!currentUser || currentUser.role !== 'USTA') return;
+    if (!currentUser || !isStaffRole(currentUser.role)) return;
     const selectEl = document.getElementById('techOrderSelect');
     if (!selectEl) return;
     selectEl.innerHTML = allOrders
@@ -998,6 +1218,7 @@
 
   function renderAll() {
     if (!currentUser) return;
+    renderAdminPanel();
     renderStaffDashboard();
     renderCustomerDashboard();
     renderSidebar();
@@ -1186,10 +1407,16 @@
         return;
       }
       saveLocalStore(window.SeedOrders.getInitialOrders());
+      if (currentUser.role === 'SUPERADMIN') {
+        saveLocalUsers(window.SecurityPolicy.getDefaultAccounts());
+      }
       showToast('Ma’lumotlar dastlabki holatga tiklandi.', false);
     }
     selectedOrderId = 'ORD-101';
     await fetchOrders();
+    if (currentUser && currentUser.role === 'SUPERADMIN') {
+      await fetchAdminData();
+    }
   }
 
   // ==================== MODALS: SECURITY, TESTS (10/10), RECEIPT ====================
@@ -1326,6 +1553,26 @@
       for (let i = 0; i < 5; i++) last = await S.verifyCredentials('usta', 'wrong', g, 'ip1');
       const clean = S.escapeHtml('<script>alert(1)</script>');
       if (last.status !== 429 || clean.includes('<script>')) throw new Error('Fail');
+    });
+
+    await runCase('SEC-05 [SUPERADMIN RBAC]: Usta /admin boshqaruviga kira olmaydi (403), SuperAdmin kira oladi', () => {
+      const uDeny = S.authorizeAction({ login: 'usta', role: 'USTA' }, 'MANAGE_USERS');
+      const aAllow = S.authorizeAction({ login: 'superadmin', role: 'SUPERADMIN' }, 'MANAGE_USERS');
+      const aSod = S.authorizeAction({ login: 'superadmin', role: 'SUPERADMIN' }, 'CUSTOMER_DECISION', clone());
+      if (uDeny.allowed || !aAllow.allowed || aSod.allowed) throw new Error('Fail');
+    });
+
+    await runCase('SEC-06 [USER MGMT]: SuperAdmin yangi hisob yaratib bloklaganda kirish 403 bilan rad etiladi', async () => {
+      const users = S.getDefaultAccounts();
+      const created = await S.createAccountRecord(
+        { login: 'test.usta', password: 'SamplePass99', role: 'USTA', fullName: 'Sinov Usta' },
+        users
+      );
+      if (!created.accepted) throw new Error('Fail create');
+      created.account.active = false;
+      users.push(created.account);
+      const blocked = await S.verifyCredentials('test.usta', 'SamplePass99', S.createLoginGuard(), 't', users);
+      if (blocked.accepted || blocked.code !== 'ERR_ACCOUNT_DISABLED') throw new Error('Fail disable');
     });
 
     const modal = document.getElementById('appModal');
@@ -1481,12 +1728,17 @@
           'UPDATE_STATUS',
           (order) => window.EstimatePolicy.advanceRepairStatus(order, targetStatus)
         );
+      } else if (act === 'admin-toggle-user') {
+        await toggleUserStatus(btn.dataset.login);
+      } else if (act === 'admin-unlock') {
+        await unlockBruteForceLocks();
       } else if (act === 'reset-demo') {
         await resetDemo();
       }
     });
 
     document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
+    document.getElementById('createUserForm')?.addEventListener('submit', handleCreateUser);
     document.getElementById('estimateForm')?.addEventListener('submit', submitNewEstimate);
     document.getElementById('receptionForm')?.addEventListener('submit', registerOrder);
 
@@ -1519,7 +1771,7 @@
     await detectBackend();
     const restored = await restoreSession();
     if (restored) {
-      activeStaffTab = currentUser.role === 'USTA' ? 'dashboard' : 'orders';
+      activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';
       await enterWorkspace();
     } else {
       updateShellVisibility();

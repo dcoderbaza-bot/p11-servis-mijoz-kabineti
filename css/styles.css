@@ -317,8 +317,8 @@ h1, h2, h3, .jakarta {
 
 .auth-role-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
   background: var(--surface-3);
   padding: 5px;
   border-radius: 12px;
@@ -329,9 +329,9 @@ h1, h2, h3, .jakarta {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.2px;
   font-weight: 700;
-  padding: 9px 10px;
+  padding: 9px 6px;
   border-radius: 9px;
   cursor: pointer;
   font-family: inherit;
@@ -748,6 +748,21 @@ h1, h2, h3, .jakarta {
 .st-REGISTERED {
   background: var(--brand-soft);
   color: var(--brand);
+}
+
+.role-SUPERADMIN {
+  background: var(--purple-soft);
+  color: var(--purple);
+}
+
+.role-USTA {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.role-MIJOZ {
+  background: var(--emerald-soft);
+  color: var(--emerald);
 }
 
 /* COMPACT ORDER HEADER & TIMELINE */

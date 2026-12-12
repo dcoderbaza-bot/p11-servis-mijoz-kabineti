@@ -41,40 +41,77 @@ const SECURITY_HEADERS = {
 
 function createStore(options = {}) {
   const inMemory = Boolean(options.inMemory);
-  let memoryOrders = null;
+  let memoryState = null;
 
-  function loadOrders() {
+  function loadState() {
     if (inMemory) {
-      if (!memoryOrders) {
-        memoryOrders = JSON.parse(JSON.stringify(getInitialOrders()));
+      if (!memoryState) {
+        memoryState = {
+          orders: JSON.parse(JSON.stringify(getInitialOrders())),
+          users: SecurityPolicy.getDefaultAccounts()
+        };
       }
-      return memoryOrders;
+      return memoryState;
     }
     if (!fs.existsSync(RUNTIME_DB_PATH)) {
-      const initial = getInitialOrders();
+      const initial = {
+        orders: getInitialOrders(),
+        users: SecurityPolicy.getDefaultAccounts()
+      };
       fs.mkdirSync(path.dirname(RUNTIME_DB_PATH), { recursive: true });
       fs.writeFileSync(RUNTIME_DB_PATH, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
     }
-    return JSON.parse(fs.readFileSync(RUNTIME_DB_PATH, 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(RUNTIME_DB_PATH, 'utf8'));
+    if (Array.isArray(raw)) {
+      return { orders: raw, users: SecurityPolicy.getDefaultAccounts() };
+    }
+    return {
+      orders: Array.isArray(raw.orders) ? raw.orders : getInitialOrders(),
+      users: Array.isArray(raw.users) ? raw.users : SecurityPolicy.getDefaultAccounts()
+    };
   }
 
-  function saveOrders(orders) {
+  function saveState(state) {
     if (inMemory) {
-      memoryOrders = orders;
+      memoryState = state;
       return;
     }
     fs.mkdirSync(path.dirname(RUNTIME_DB_PATH), { recursive: true });
-    fs.writeFileSync(RUNTIME_DB_PATH, JSON.stringify(orders, null, 2), 'utf8');
+    fs.writeFileSync(RUNTIME_DB_PATH, JSON.stringify(state, null, 2), 'utf8');
   }
 
-  function resetOrders() {
-    const fresh = JSON.parse(JSON.stringify(getInitialOrders()));
-    saveOrders(fresh);
-    return fresh;
+  function loadOrders() {
+    return loadState().orders;
   }
 
-  return { loadOrders, saveOrders, resetOrders };
+  function saveOrders(orders) {
+    const state = loadState();
+    state.orders = orders;
+    saveState(state);
+  }
+
+  function loadUsers() {
+    return loadState().users;
+  }
+
+  function saveUsers(users) {
+    const state = loadState();
+    state.users = users;
+    saveState(state);
+  }
+
+  function resetOrders(resetUsersToo = false) {
+    const state = loadState();
+    state.orders = JSON.parse(JSON.stringify(getInitialOrders()));
+    if (resetUsersToo) {
+      state.users = SecurityPolicy.getDefaultAccounts();
+    }
+    saveState(state);
+    return state;
+  }
+
+  return { loadOrders, saveOrders, loadUsers, saveUsers, resetOrders };
 }
 
 function deriveFallbackSecret() {
@@ -322,10 +359,11 @@ function createRequestHandler(options = {}) {
         return sendJson(res, 200, {
           status: 'ok',
           projectCode: 'P11',
-          version: '1.2.0',
+          version: '1.3.0',
+          roles: ['SUPERADMIN', 'USTA', 'MIJOZ'],
           runtime: process.env.VERCEL ? 'vercel-serverless' : 'node-http',
           storage: options.inMemory ? 'in-memory' : 'file-json',
-          security: ['HMAC-SHA256', 'Salted-SHA256', 'RBAC', 'IDOR-Guard', 'CSP', 'RateLimit'],
+          security: ['HMAC-SHA256', 'Salted-SHA256', 'RBAC-3Role', 'IDOR-Guard', 'CSP', 'RateLimit'],
           timestamp: new Date().toISOString()
         });
       }
@@ -337,7 +375,8 @@ function createRequestHandler(options = {}) {
           body.login,
           body.password,
           loginGuard,
-          clientIp
+          clientIp,
+          store.loadUsers()
         );
         if (!result.accepted) {
           logSecurityEvent(result.code, body.login || clientIp, result.message);
@@ -392,36 +431,140 @@ function createRequestHandler(options = {}) {
         if (!currentUser) {
           return sendJson(res, 401, { accepted: false, code: 'ERR_UNAUTHORIZED', message: 'Kirish talab etiladi.' });
         }
+        const events =
+          currentUser.role === 'SUPERADMIN'
+            ? securityEvents.slice(0, 40)
+            : currentUser.role === 'USTA'
+              ? securityEvents.slice(0, 15)
+              : securityEvents.filter((e) => e.actor === currentUser.login).slice(0, 8);
         return sendJson(res, 200, {
           accepted: true,
+          activeLocks: loginGuard.activeLockCount(),
           protections: [
             'Salted SHA-256 parol xeshlash + Constant-Time solishtirish',
             'HMAC-SHA256 imzolangan sessiya tokeni + HttpOnly SameSite=Strict cookie',
-            'RBAC + Separation of Duties (Usta va Mijoz vakolatlari ajratilgan)',
+            '3-Rolli RBAC (SuperAdmin / Usta / Mijoz) + Separation of Duties',
             'IDOR himoyasi (Mijoz faqat o‘z buyurtmasini ko‘ra oladi)',
             'Brute-Force qalqoni (5 xato urinish -> 60s blokirovka) + IP Rate-Limit',
             'Strict CSP (script-src self) + XSS escapeHtml + Prototype Pollution filtri'
           ],
-          events: currentUser.role === 'USTA' ? securityEvents.slice(0, 15) : securityEvents.filter((e) => e.actor === currentUser.login).slice(0, 8)
+          events
         });
       }
 
-      // 3. Demo tiklash (faqat USTA uchun)
+      // 2.5 SUPERADMIN Boshqaruv API'lari (/api/admin/*)
+      if (pathname === '/api/admin/users' && req.method === 'GET') {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'MANAGE_USERS');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, 'GET /api/admin/users rad etildi');
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+        const users = store.loadUsers().map(SecurityPolicy.toPublicUser);
+        return sendJson(res, 200, {
+          accepted: true,
+          users,
+          stats: {
+            totalUsers: users.length,
+            activeUsers: users.filter((u) => u.active).length,
+            blockedUsers: users.filter((u) => !u.active).length,
+            activeLocks: loginGuard.activeLockCount(),
+            securityEventCount: securityEvents.length
+          }
+        });
+      }
+
+      if (pathname === '/api/admin/users' && req.method === 'POST') {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'MANAGE_USERS');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, 'POST /api/admin/users rad etildi');
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+        const body = await readJsonBody(req);
+        const users = store.loadUsers();
+        const created = await SecurityPolicy.createAccountRecord(body, users);
+        if (!created.accepted) {
+          return sendJson(res, created.status, created);
+        }
+        users.push(created.account);
+        store.saveUsers(users);
+        logSecurityEvent('ADMIN_USER_CREATED', currentUser.login, `Yangi ${created.account.role} hisobi yaratildi: ${created.account.login}`);
+        return sendJson(res, 201, {
+          accepted: true,
+          code: 'USER_CREATED',
+          message: `Yangi ${created.account.role} hisobi («${created.account.login}») muvaffaqiyatli yaratildi.`,
+          user: SecurityPolicy.toPublicUser(created.account),
+          users: users.map(SecurityPolicy.toPublicUser)
+        });
+      }
+
+      const toggleMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/toggle$/);
+      if (toggleMatch && req.method === 'POST') {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'MANAGE_USERS');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, `POST ${pathname} rad etildi`);
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+        const targetLogin = decodeURIComponent(toggleMatch[1]).toLowerCase();
+        if (targetLogin === 'superadmin' || targetLogin === currentUser.login) {
+          return sendJson(res, 400, {
+            accepted: false,
+            code: 'ERR_PROTECTED_ACCOUNT',
+            message: 'Bosh SuperAdmin hisobini bloklab bo‘lmaydi.'
+          });
+        }
+        const users = store.loadUsers();
+        const target = users.find((u) => u.login === targetLogin);
+        if (!target) {
+          return sendJson(res, 404, { accepted: false, code: 'ERR_USER_NOT_FOUND', message: 'Foydalanuvchi topilmadi.' });
+        }
+        target.active = target.active === false;
+        store.saveUsers(users);
+        logSecurityEvent(
+          'ADMIN_USER_STATUS',
+          currentUser.login,
+          `${target.login} hisobi ${target.active ? 'faollashtirildi' : 'bloklandi'}`
+        );
+        return sendJson(res, 200, {
+          accepted: true,
+          message: `${target.fullName} (${target.login}) ${target.active ? 'faollashtirildi' : 'vaqtincha bloklandi'}.`,
+          user: SecurityPolicy.toPublicUser(target),
+          users: users.map(SecurityPolicy.toPublicUser)
+        });
+      }
+
+      if (pathname === '/api/admin/unlock' && req.method === 'POST') {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'UNLOCK_BRUTEFORCE');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, 'POST /api/admin/unlock rad etildi');
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+        const cleared = loginGuard.clearAll();
+        ipBuckets.clear();
+        logSecurityEvent('ADMIN_UNLOCK_LOCKS', currentUser.login, `Brute-Force va IP cheklovlar tozalandi (${cleared})`);
+        return sendJson(res, 200, {
+          accepted: true,
+          cleared,
+          message: 'Barcha Brute-Force va IP rate-limit qulflari tozalandi.'
+        });
+      }
+
+      // 3. Demo tiklash (USTA buyurtmalarni, SUPERADMIN esa buyurtmalar + foydalanuvchilarni tiklaydi)
       if (pathname === '/api/reset' && req.method === 'POST') {
-        if (!currentUser || currentUser.role !== 'USTA') {
+        if (!currentUser || (currentUser.role !== 'USTA' && currentUser.role !== 'SUPERADMIN')) {
           logSecurityEvent('RBAC_BLOCK', currentUser?.login, 'POST /api/reset rad etildi');
           return sendJson(res, currentUser ? 403 : 401, {
             accepted: false,
             code: currentUser ? 'ERR_FORBIDDEN_ROLE' : 'ERR_UNAUTHORIZED',
-            message: 'Demo ma’lumotlarini tiklash faqat Usta hisobi orqali bajariladi.'
+            message: 'Demo ma’lumotlarini tiklash faqat Usta yoki SuperAdmin hisobi orqali bajariladi.'
           });
         }
-        const fresh = store.resetOrders();
+        const freshState = store.resetOrders(currentUser.role === 'SUPERADMIN');
         logSecurityEvent('DEMO_RESET', currentUser.login, 'Ma’lumotlar boshlang‘ich holatga qaytarildi');
         return sendJson(res, 200, {
           accepted: true,
           message: "Ma'lumotlar dastlabki holatga qaytarildi.",
-          orders: fresh.map(enrichOrder)
+          orders: freshState.orders.map(enrichOrder),
+          users: currentUser.role === 'SUPERADMIN' ? freshState.users.map(SecurityPolicy.toPublicUser) : undefined
         });
       }
 
