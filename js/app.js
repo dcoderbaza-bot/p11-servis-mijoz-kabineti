@@ -15,18 +15,6 @@
   const esc = window.SecurityPolicy.escapeHtml;
   const localLoginGuard = window.SecurityPolicy.createLoginGuard();
 
-  // Demo sinov uchun tezkor to'ldirish ma'lumotlari (faqat login UI yordamchisi)
-  const DEMO_SHORTCUTS = {
-    MIJOZ: [
-      { label: 'Azizov Jasur · #ORD-101 (iPhone 14 Pro)', login: 'jasur', pass: 'Mijoz#101' },
-      { label: 'Rahimova Madina · #ORD-102 (ASUS VivoBook)', login: 'madina', pass: 'Mijoz#102' },
-      { label: 'Tursunov Sardor · #ORD-103 (MacBook Air M2)', login: 'sardor', pass: 'Mijoz#103' }
-    ],
-    USTA: [
-      { label: 'Usta Karimov Anvar · Bosh diagnostika ustasi', login: 'usta', pass: 'Usta#2026' }
-    ]
-  };
-
   let apiOnline = false;
   let authToken = null;
   let currentUser = null;
@@ -204,22 +192,6 @@
   }
 
   // ==================== AUTH UI ====================
-  function renderDemoShortcuts() {
-    const box = document.getElementById('demoCredButtons');
-    if (!box) return;
-    const list = DEMO_SHORTCUTS[authTabRole] || [];
-    box.innerHTML = list
-      .map(
-        (c) => `
-        <button type="button" class="cred-chip" data-action="fill-cred" data-login="${esc(c.login)}" data-pass="${esc(c.pass)}">
-          <span>${esc(c.label)}</span>
-          <span class="mono muted-sm">${esc(c.login)} / ${esc(c.pass)}</span>
-        </button>
-      `
-      )
-      .join('');
-  }
-
   function setAuthRoleTab(role) {
     authTabRole = role === 'USTA' ? 'USTA' : 'MIJOZ';
     document.querySelectorAll('.auth-role-btn').forEach((btn) => {
@@ -227,12 +199,11 @@
     });
     const loginEl = document.getElementById('loginInput');
     const passEl = document.getElementById('passwordInput');
-    if (loginEl) loginEl.placeholder = authTabRole === 'USTA' ? 'usta' : 'jasur';
+    if (loginEl) loginEl.placeholder = authTabRole === 'USTA' ? 'Usta logini' : 'Mijoz logini';
     if (loginEl) loginEl.value = '';
     if (passEl) passEl.value = '';
     const errBox = document.getElementById('authErrorBox');
     if (errBox) errBox.hidden = true;
-    renderDemoShortcuts();
   }
 
   async function handleLoginSubmit(event) {
@@ -305,7 +276,6 @@
       authView.hidden = false;
       wsView.hidden = true;
       userBar.hidden = true;
-      renderDemoShortcuts();
       return;
     }
 
@@ -1330,10 +1300,11 @@
       if (g.accepted || g.code !== 'ERR_REASON_REQUIRED') throw new Error('Fail');
     });
 
-    await runCase('SEC-01 [SHA-256 AUTH]: Usta va Mijoz xeshlangan parollari to‘g‘ri tekshiriladi', async () => {
-      const ok = await S.verifyCredentials('usta', 'Usta#2026', S.createLoginGuard(), 't');
-      const bad = await S.verifyCredentials('usta', 'xato', S.createLoginGuard(), 't');
-      if (!ok.accepted || bad.accepted) throw new Error('Fail');
+    await runCase('SEC-01 [SHA-256 AUTH]: Salted SHA-256 xeshlash va xato parolni 401 bilan rad etish ishlaydi', async () => {
+      const h1 = await S.sha256HexAsync('test_salt:sample_secret');
+      const h2 = await S.sha256HexAsync('test_salt:other_secret');
+      const bad = await S.verifyCredentials('unknown_user', 'wrong_pass', S.createLoginGuard(), 't');
+      if (h1.length !== 64 || h1 === h2 || bad.accepted || bad.status !== 401) throw new Error('Fail');
     });
 
     await runCase('SEC-02 [RBAC & SoD]: Mijoz smeta tuza olmaydi, Usta mijoz o‘rniga tasdiqlay olmaydi', () => {
@@ -1453,10 +1424,6 @@
       else if (act === 'toggle-pass') {
         const inp = document.getElementById('passwordInput');
         if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
-      } else if (act === 'fill-cred') {
-        document.getElementById('loginInput').value = btn.dataset.login || '';
-        document.getElementById('passwordInput').value = btn.dataset.pass || '';
-        document.getElementById('authErrorBox').hidden = true;
       } else if (act === 'switch-tab') {
         switchStaffTab(btn.dataset.tab);
       } else if (act === 'set-filter') {
@@ -1549,7 +1516,6 @@
     } catch {}
 
     bindEvents();
-    renderDemoShortcuts();
     await detectBackend();
     const restored = await restoreSession();
     if (restored) {

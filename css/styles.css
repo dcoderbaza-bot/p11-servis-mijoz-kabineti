@@ -394,44 +394,13 @@ h1, h2, h3, .jakarta {
   padding: 11px 16px;
 }
 
-.demo-creds {
-  margin-top: 18px;
-  padding-top: 14px;
+.auth-foot-note {
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px dashed var(--border-strong);
-}
-
-.demo-creds-title {
+  text-align: center;
   font-size: 11.5px;
-  font-weight: 600;
   color: var(--muted);
-  margin-bottom: 8px;
-}
-
-.demo-cred-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cred-chip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 8px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: 12px;
-  cursor: pointer;
-  font-family: inherit;
-  transition: 0.15s;
-}
-
-.cred-chip:hover {
-  border-color: var(--brand);
-  background: var(--brand-soft);
 }
 
 /* ==================== WORKSPACE NAV & TABS ==================== */
@@ -1210,11 +1179,5 @@ h1, h2, h3, .jakarta {
   .btn-group .btn {
     flex: 1 1 auto;
     justify-content: center;
-  }
-
-  .cred-chip {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
   }
 }
