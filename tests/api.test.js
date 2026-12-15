@@ -116,3 +116,60 @@ test('API-03 [VERCEL SERVERLESS]: api/index.js pre-parsed req.body bilan POST /a
   assert.equal(parsed.user.role, 'USTA');
   assert.match(headers['Set-Cookie'] || '', /Secure/);
 });
+
+test('API-04 [NEON POSTGRES STORE]: postgresStore.js jadvallarni yaratadi, seed qiladi va buyurtmalarni SQL da saqlaydi', async () => {
+  const { createPostgresStore } = require('../src/db/postgresStore');
+  const orderRows = new Map();
+  const userRows = new Map();
+  const secRows = [];
+
+  const mockSql = async (strings, ...values) => {
+    const q = strings.join(' ').replace(/\s+/g, ' ').trim();
+    if (q.startsWith('CREATE TABLE IF NOT EXISTS')) return [];
+    if (q.startsWith('SELECT COUNT(*)::int AS cnt FROM p11_orders')) return [{ cnt: orderRows.size }];
+    if (q.startsWith('SELECT COUNT(*)::int AS cnt FROM p11_users')) return [{ cnt: userRows.size }];
+    if (q.startsWith('INSERT INTO p11_orders')) {
+      orderRows.set(values[0], { id: values[0], position: values[1], data: JSON.parse(values[2]) });
+      return [];
+    }
+    if (q.startsWith('INSERT INTO p11_users')) {
+      userRows.set(values[0], { login: values[0], position: values[1], data: JSON.parse(values[2]) });
+      return [];
+    }
+    if (q.startsWith('DELETE FROM p11_orders')) {
+      const keep = new Set(values[0] || []);
+      for (const k of orderRows.keys()) if (!keep.has(k)) orderRows.delete(k);
+      return [];
+    }
+    if (q.startsWith('SELECT data FROM p11_orders')) {
+      return [...orderRows.values()].sort((a, b) => a.position - b.position).map((r) => ({ data: r.data }));
+    }
+    if (q.startsWith('SELECT data FROM p11_users')) {
+      return [...userRows.values()].sort((a, b) => a.position - b.position).map((r) => ({ data: r.data }));
+    }
+    if (q.startsWith('INSERT INTO p11_security_events')) {
+      secRows.unshift({ at: values[0], type: values[1], actor: values[2], detail: values[3] });
+      return [];
+    }
+    if (q.startsWith('SELECT at, type, actor, detail FROM p11_security_events')) {
+      return secRows.slice(0, values[0] || 40);
+    }
+    return [];
+  };
+
+  const store = createPostgresStore({ sqlClient: mockSql });
+  const orders = await store.loadOrders();
+  const users = await store.loadUsers();
+  assert.equal(orders.length, 3);
+  assert.equal(users.length, 5);
+
+  orders[0].agreedPrice = 1650000;
+  await store.saveOrders(orders);
+  const reloaded = await store.loadOrders();
+  assert.equal(reloaded[0].agreedPrice, 1650000);
+
+  await store.appendSecurityEvent({ at: '2026-12-15T10:00:00Z', type: 'TEST_PG', actor: 'superadmin', detail: 'OK' });
+  const events = await store.loadSecurityEvents(10);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'TEST_PG');
+});

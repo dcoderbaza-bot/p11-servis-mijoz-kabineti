@@ -8,6 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const filesToCheck = [
   'src/domain/estimatePolicy.js',
   'src/security/securityPolicy.js',
+  'src/db/postgresStore.js',
   'data/seedOrders.js',
   'backend/server.js',
   'api/index.js',

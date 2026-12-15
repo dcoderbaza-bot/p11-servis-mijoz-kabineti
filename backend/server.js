@@ -12,6 +12,7 @@ const { URL } = require('node:url');
 
 const EstimatePolicy = require('../src/domain/estimatePolicy');
 const SecurityPolicy = require('../src/security/securityPolicy');
+const { createPostgresStore } = require('../src/db/postgresStore');
 const { getInitialOrders } = require('../data/seedOrders');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -40,6 +41,11 @@ const SECURITY_HEADERS = {
 };
 
 function createStore(options = {}) {
+  const pgUrl = options.postgresUrl || (!options.inMemory ? (process.env.DATABASE_URL || process.env.POSTGRES_URL) : '');
+  if (pgUrl || options.sqlClient) {
+    return createPostgresStore({ connectionString: pgUrl, sqlClient: options.sqlClient });
+  }
+
   const inMemory = Boolean(options.inMemory);
   let memoryState = null;
 
@@ -81,27 +87,27 @@ function createStore(options = {}) {
     fs.writeFileSync(RUNTIME_DB_PATH, JSON.stringify(state, null, 2), 'utf8');
   }
 
-  function loadOrders() {
+  async function loadOrders() {
     return loadState().orders;
   }
 
-  function saveOrders(orders) {
+  async function saveOrders(orders) {
     const state = loadState();
     state.orders = orders;
     saveState(state);
   }
 
-  function loadUsers() {
+  async function loadUsers() {
     return loadState().users;
   }
 
-  function saveUsers(users) {
+  async function saveUsers(users) {
     const state = loadState();
     state.users = users;
     saveState(state);
   }
 
-  function resetOrders(resetUsersToo = false) {
+  async function resetOrders(resetUsersToo = false) {
     const state = loadState();
     state.orders = JSON.parse(JSON.stringify(getInitialOrders()));
     if (resetUsersToo) {
@@ -111,7 +117,14 @@ function createStore(options = {}) {
     return state;
   }
 
-  return { loadOrders, saveOrders, loadUsers, saveUsers, resetOrders };
+  return {
+    mode: inMemory ? 'in-memory' : 'file-json',
+    loadOrders,
+    saveOrders,
+    loadUsers,
+    saveUsers,
+    resetOrders
+  };
 }
 
 function deriveFallbackSecret() {
@@ -306,13 +319,17 @@ function createRequestHandler(options = {}) {
   const securityEvents = [];
 
   function logSecurityEvent(type, actor, detail) {
-    securityEvents.unshift({
+    const ev = {
       at: new Date().toISOString(),
       type,
       actor: actor || 'ANONIM',
       detail
-    });
+    };
+    securityEvents.unshift(ev);
     if (securityEvents.length > 40) securityEvents.length = 40;
+    if (typeof store.appendSecurityEvent === 'function') {
+      void store.appendSecurityEvent(ev);
+    }
   }
 
   function checkApiRateLimit(ip) {
@@ -362,7 +379,7 @@ function createRequestHandler(options = {}) {
           version: '1.3.0',
           roles: ['SUPERADMIN', 'USTA', 'MIJOZ'],
           runtime: process.env.VERCEL ? 'vercel-serverless' : 'node-http',
-          storage: options.inMemory ? 'in-memory' : 'file-json',
+          storage: store.mode,
           security: ['HMAC-SHA256', 'Salted-SHA256', 'RBAC-3Role', 'IDOR-Guard', 'CSP', 'RateLimit'],
           timestamp: new Date().toISOString()
         });
@@ -371,12 +388,13 @@ function createRequestHandler(options = {}) {
       // 2. Autentifikatsiya: POST /api/auth/login
       if (pathname === '/api/auth/login' && req.method === 'POST') {
         const body = await readJsonBody(req);
+        const usersList = await store.loadUsers();
         const result = await SecurityPolicy.verifyCredentials(
           body.login,
           body.password,
           loginGuard,
           clientIp,
-          store.loadUsers()
+          usersList
         );
         if (!result.accepted) {
           logSecurityEvent(result.code, body.login || clientIp, result.message);
@@ -431,12 +449,16 @@ function createRequestHandler(options = {}) {
         if (!currentUser) {
           return sendJson(res, 401, { accepted: false, code: 'ERR_UNAUTHORIZED', message: 'Kirish talab etiladi.' });
         }
+        const sourceEvents =
+          typeof store.loadSecurityEvents === 'function'
+            ? await store.loadSecurityEvents(40)
+            : securityEvents;
         const events =
           currentUser.role === 'SUPERADMIN'
-            ? securityEvents.slice(0, 40)
+            ? sourceEvents.slice(0, 40)
             : currentUser.role === 'USTA'
-              ? securityEvents.slice(0, 15)
-              : securityEvents.filter((e) => e.actor === currentUser.login).slice(0, 8);
+              ? sourceEvents.slice(0, 15)
+              : sourceEvents.filter((e) => e.actor === currentUser.login).slice(0, 8);
         return sendJson(res, 200, {
           accepted: true,
           activeLocks: loginGuard.activeLockCount(),
@@ -459,7 +481,7 @@ function createRequestHandler(options = {}) {
           logSecurityEvent(perm.code, currentUser?.login, 'GET /api/admin/users rad etildi');
           return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
         }
-        const users = store.loadUsers().map(SecurityPolicy.toPublicUser);
+        const users = (await store.loadUsers()).map(SecurityPolicy.toPublicUser);
         return sendJson(res, 200, {
           accepted: true,
           users,
@@ -480,13 +502,13 @@ function createRequestHandler(options = {}) {
           return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
         }
         const body = await readJsonBody(req);
-        const users = store.loadUsers();
+        const users = await store.loadUsers();
         const created = await SecurityPolicy.createAccountRecord(body, users);
         if (!created.accepted) {
           return sendJson(res, created.status, created);
         }
         users.push(created.account);
-        store.saveUsers(users);
+        await store.saveUsers(users);
         logSecurityEvent('ADMIN_USER_CREATED', currentUser.login, `Yangi ${created.account.role} hisobi yaratildi: ${created.account.login}`);
         return sendJson(res, 201, {
           accepted: true,
@@ -512,13 +534,13 @@ function createRequestHandler(options = {}) {
             message: 'Bosh SuperAdmin hisobini bloklab bo‘lmaydi.'
           });
         }
-        const users = store.loadUsers();
+        const users = await store.loadUsers();
         const target = users.find((u) => u.login === targetLogin);
         if (!target) {
           return sendJson(res, 404, { accepted: false, code: 'ERR_USER_NOT_FOUND', message: 'Foydalanuvchi topilmadi.' });
         }
         target.active = target.active === false;
-        store.saveUsers(users);
+        await store.saveUsers(users);
         logSecurityEvent(
           'ADMIN_USER_STATUS',
           currentUser.login,
@@ -558,7 +580,7 @@ function createRequestHandler(options = {}) {
             message: 'Demo ma’lumotlarini tiklash faqat Usta yoki SuperAdmin hisobi orqali bajariladi.'
           });
         }
-        const freshState = store.resetOrders(currentUser.role === 'SUPERADMIN');
+        const freshState = await store.resetOrders(currentUser.role === 'SUPERADMIN');
         logSecurityEvent('DEMO_RESET', currentUser.login, 'Ma’lumotlar boshlang‘ich holatga qaytarildi');
         return sendJson(res, 200, {
           accepted: true,
@@ -578,7 +600,7 @@ function createRequestHandler(options = {}) {
           });
         }
         const query = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
-        let orders = store.loadOrders().filter((o) => SecurityPolicy.canAccessOrder(currentUser, o));
+        let orders = (await store.loadOrders()).filter((o) => SecurityPolicy.canAccessOrder(currentUser, o));
         if (query) {
           orders = orders.filter(
             (o) =>
@@ -613,7 +635,7 @@ function createRequestHandler(options = {}) {
           });
         }
 
-        const orders = store.loadOrders();
+        const orders = await store.loadOrders();
         const nextNum = 101 + orders.length;
         const now = new Date().toISOString();
         const newOrder = {
@@ -644,7 +666,7 @@ function createRequestHandler(options = {}) {
         };
 
         orders.unshift(newOrder);
-        store.saveOrders(orders);
+        await store.saveOrders(orders);
         return sendJson(res, 201, {
           accepted: true,
           message: `Buyurtma ${newOrder.id} ro'yxatga olindi.`,
@@ -665,7 +687,7 @@ function createRequestHandler(options = {}) {
 
         const orderId = decodeURIComponent(orderMatch[1]).toUpperCase();
         const subAction = orderMatch[2] || null;
-        const orders = store.loadOrders();
+        const orders = await store.loadOrders();
         const order = orders.find((o) => o.id.toUpperCase() === orderId);
 
         if (!order) {
@@ -703,7 +725,7 @@ function createRequestHandler(options = {}) {
           if (!result.accepted) {
             return sendJson(res, 400, result);
           }
-          store.saveOrders(orders);
+          await store.saveOrders(orders);
           return sendJson(res, 201, { ...result, order: enrichOrder(order) });
         }
 
@@ -716,7 +738,7 @@ function createRequestHandler(options = {}) {
           const body = await readJsonBody(req);
           const result = EstimatePolicy.evaluateCustomerDecision(order, body);
           if (result.accepted || result.decisionRecorded) {
-            store.saveOrders(orders);
+            await store.saveOrders(orders);
             return sendJson(res, 200, { ...result, order: enrichOrder(order) });
           }
           const status = result.code === 'ERR_REASON_REQUIRED' ? 400 : 409;
@@ -734,7 +756,7 @@ function createRequestHandler(options = {}) {
           if (!result.accepted) {
             return sendJson(res, 400, result);
           }
-          store.saveOrders(orders);
+          await store.saveOrders(orders);
           return sendJson(res, 200, { ...result, order: enrichOrder(order) });
         }
 
@@ -750,7 +772,7 @@ function createRequestHandler(options = {}) {
             logSecurityEvent('BR_P11_409', currentUser.login, `${orderId} tasdiqsiz ta'mir bloklandi`);
             return sendJson(res, 409, { ...result, order: enrichOrder(order) });
           }
-          store.saveOrders(orders);
+          await store.saveOrders(orders);
           return sendJson(res, 200, { ...result, order: enrichOrder(order) });
         }
       }

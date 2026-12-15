@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Bog'liqliklarni o'rnatish (Neon driver)
+        run: npm ci
+
       - name: Sintaksis va modullar butunligini tekshirish
         run: npm run lint:check
 
