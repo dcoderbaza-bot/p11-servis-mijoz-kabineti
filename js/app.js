@@ -12,6 +12,7 @@
   const USERS_STORAGE_KEY = 'p11_techfix_users_v3';
   const SESSION_KEY = 'p11_techfix_session_v3';
   const THEME_KEY = 'p11_techfix_theme';
+  const IS_ADMIN_ROUTE = /^\/admin(\/|$)/i.test(window.location.pathname);
 
   const esc = window.SecurityPolicy.escapeHtml;
   const localLoginGuard = window.SecurityPolicy.createLoginGuard();
@@ -215,6 +216,26 @@
   }
 
   // ==================== AUTH UI ====================
+  function configureAdminRouteUI() {
+    if (!IS_ADMIN_ROUTE) return;
+    document.title = 'TechFix P11 — SuperAdmin Portali (/admin)';
+    const navLink = document.getElementById('adminPortalNavLink');
+    if (navLink) navLink.hidden = false;
+    const pill = document.getElementById('authHeadPill');
+    if (pill) pill.textContent = '👑 SuperAdmin · Maxsus kirish yo‘li (/admin)';
+    const title = document.getElementById('authTitle');
+    if (title) title.textContent = 'SuperAdmin portali';
+    const sub = document.getElementById('authSub');
+    if (sub) sub.textContent = 'Foydalanuvchilar, xavfsizlik auditi va tizim boshqaruvi';
+    const roleSwitch = document.getElementById('authRoleSwitch');
+    if (roleSwitch) roleSwitch.hidden = true;
+    const foot = document.getElementById('authFootNote');
+    if (foot) {
+      foot.innerHTML = '🔒 Faqat SuperAdmin kirishi uchun. <a href="./">← Asosiy kabinetga qaytish</a>';
+    }
+    setAuthRoleTab('SUPERADMIN');
+  }
+
   function setAuthRoleTab(role) {
     authTabRole = role === 'SUPERADMIN' ? 'SUPERADMIN' : role === 'USTA' ? 'USTA' : 'MIJOZ';
     document.querySelectorAll('.auth-role-btn').forEach((btn) => {
@@ -252,6 +273,17 @@
         errBox.hidden = false;
         return;
       }
+      if (IS_ADMIN_ROUTE && result.user.role !== 'SUPERADMIN') {
+        try {
+          await fetch('./api/auth/logout', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${result.token}` }
+          });
+        } catch {}
+        errBox.textContent = 'Bu manzil (/admin) faqat SuperAdmin uchun. Mijoz va Usta asosiy sahifadan kiradi.';
+        errBox.hidden = false;
+        return;
+      }
       saveSession(result.user, result.token);
     } else {
       result = await window.SecurityPolicy.verifyCredentials(
@@ -264,6 +296,12 @@
       if (!result.accepted) {
         recordLocalSecEvent(result.code, login, result.message);
         errBox.textContent = result.message;
+        errBox.hidden = false;
+        return;
+      }
+      if (IS_ADMIN_ROUTE && result.user.role !== 'SUPERADMIN') {
+        recordLocalSecEvent('RBAC_DENIED', login, '/admin faqat SuperAdmin uchun');
+        errBox.textContent = 'Bu manzil (/admin) faqat SuperAdmin uchun. Mijoz va Usta asosiy sahifadan kiradi.';
         errBox.hidden = false;
         return;
       }
@@ -1768,12 +1806,17 @@
     } catch {}
 
     bindEvents();
+    configureAdminRouteUI();
     await detectBackend();
     const restored = await restoreSession();
-    if (restored) {
+    if (restored && (!IS_ADMIN_ROUTE || currentUser.role === 'SUPERADMIN')) {
       activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';
       await enterWorkspace();
     } else {
+      if (restored && IS_ADMIN_ROUTE && currentUser.role !== 'SUPERADMIN') {
+        currentUser = null;
+        authToken = null;
+      }
       updateShellVisibility();
     }
   });

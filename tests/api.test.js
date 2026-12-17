@@ -173,3 +173,17 @@ test('API-04 [NEON POSTGRES STORE]: postgresStore.js jadvallarni yaratadi, seed 
   assert.equal(events.length, 1);
   assert.equal(events[0].type, 'TEST_PG');
 });
+
+test('API-05 [SUPERADMIN ROUTE /admin] /admin sahifasi HTML qaytaradi va /admin/ ni yo\'naltiradi', async () => {
+  await withServer(async (baseUrl) => {
+    const adminRes = await fetch(`${baseUrl}/admin`);
+    assert.equal(adminRes.status, 200);
+    assert.match(adminRes.headers.get('content-type') || '', /text\/html/);
+    const html = await adminRes.text();
+    assert.match(html, /TechFix P11/);
+
+    const slashRes = await fetch(`${baseUrl}/admin/`, { redirect: 'manual' });
+    assert.equal(slashRes.status, 302);
+    assert.equal(slashRes.headers.get('location'), '/admin');
+  });
+});

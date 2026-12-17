@@ -34,6 +34,7 @@
         <button type="button" class="nav-btn" data-action="open-security">🛡️ Xavfsizlik</button>
         <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (12/12)</button>
         <a class="nav-btn" href="./prototype.html">📐 Prototip</a>
+        <a class="nav-btn" id="adminPortalNavLink" href="./" hidden>🏠 Asosiy kabinet</a>
         <button type="button" class="nav-btn theme-toggle" id="themeToggleBtn" data-action="toggle-theme" title="Kun / Tun">🌙</button>
         <div class="user-session-pill" id="sessionUserBar" hidden>
           <span class="session-name" id="sessionUserLabel"></span>
@@ -53,12 +54,12 @@
     <section id="authView" class="auth-shell">
       <div class="auth-card">
         <div class="auth-head">
-          <span class="sec-pill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
-          <h1 class="jakarta auth-title">Tizimga kirish</h1>
-          <p class="auth-sub">Mijoz, Usta va SuperAdmin hisoblari 3-rolli RBAC bilan himoyalangan</p>
+          <span class="sec-pill" id="authHeadPill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
+          <h1 class="jakarta auth-title" id="authTitle">Tizimga kirish</h1>
+          <p class="auth-sub" id="authSub">Mijoz, Usta va SuperAdmin hisoblari 3-rolli RBAC bilan himoyalangan</p>
         </div>
 
-        <div class="auth-role-switch" role="tablist">
+        <div class="auth-role-switch" id="authRoleSwitch" role="tablist">
           <button type="button" class="auth-role-btn active" data-action="auth-tab" data-auth-role="MIJOZ">
             👤 Mijoz
           </button>
@@ -89,7 +90,7 @@
           <button type="submit" class="btn btn-primary btn-block">Kirish →</button>
         </form>
 
-        <p class="auth-foot-note">🔒 Kirish ma’lumotlari servis ma’muriyati tomonidan beriladi.</p>
+        <p class="auth-foot-note" id="authFootNote">🔒 Kirish ma’lumotlari servis ma’muriyati tomonidan beriladi.</p>
       </div>
     </section>
 

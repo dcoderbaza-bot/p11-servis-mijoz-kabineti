@@ -778,7 +778,11 @@ function createRequestHandler(options = {}) {
       }
 
       // 6. Statik Frontend va Prototip fayllarini xavfsiz uzatish
-      let relativePath = pathname === '/' ? '/index.html' : pathname;
+      if (pathname === '/admin/') {
+        res.writeHead(302, { ...SECURITY_HEADERS, Location: '/admin' });
+        return res.end();
+      }
+      let relativePath = pathname === '/' || pathname === '/admin' ? '/index.html' : pathname;
       relativePath = path.normalize(relativePath).replace(/^(\.\.[/\\])+/, '');
       const filePath = path.join(ROOT_DIR, relativePath);
 
