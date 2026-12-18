@@ -29,6 +29,9 @@
   let selectedOrderId = 'ORD-101';
   let activeFilter = 'ALL';
   let searchQuery = '';
+  let authModalMode = 'login';
+  let pendingServiceContext = null;
+  let viewingLandingWhileLoggedIn = false;
   const localSecurityEvents = [];
 
   function isStaffRole(role) {
@@ -215,24 +218,127 @@
     badge.classList.remove('api');
   }
 
-  // ==================== AUTH UI ====================
-  function scrollToCabinet(focusInput = false) {
-    const target = document.getElementById('narxlar') || document.getElementById('authView');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    if (focusInput && !currentUser) {
-      setTimeout(() => {
-        document.getElementById('loginInput')?.focus({ preventScroll: true });
-      }, 380);
-    }
-  }
-
+  // ==================== AUTH MODAL, REGISTER & TELEGRAM UI ====================
   function setActiveNavPill(targetId) {
     if (!targetId) return;
     document.querySelectorAll('.tf-nav-pill').forEach((link) => {
       link.classList.toggle('active', link.dataset.target === targetId);
     });
+  }
+
+  function applyPendingServiceToForm() {
+    const reqCard = document.getElementById('customerRequestCard');
+    if (!reqCard) return;
+    if (!currentUser || currentUser.role !== 'MIJOZ') {
+      reqCard.hidden = true;
+      return;
+    }
+    reqCard.hidden = false;
+    const badge = document.getElementById('selectedServiceBadge');
+    const typeEl = document.getElementById('custReqType');
+    const compEl = document.getElementById('custReqComplaint');
+    if (pendingServiceContext) {
+      if (badge) badge.textContent = `✨ ${pendingServiceContext.service}`;
+      if (typeEl && pendingServiceContext.deviceType) typeEl.value = pendingServiceContext.deviceType;
+      if (compEl) compEl.value = pendingServiceContext.service;
+      setTimeout(() => document.getElementById('custReqModel')?.focus(), 120);
+    } else if (badge) {
+      badge.textContent = 'Onlayn qabul';
+    }
+  }
+
+  function switchAuthMode(mode) {
+    if (IS_ADMIN_ROUTE) mode = 'login';
+    authModalMode = mode === 'register' ? 'register' : mode === 'telegram' ? 'telegram' : 'login';
+    const loginForm = document.getElementById('loginForm');
+    const regForm = document.getElementById('registerForm');
+    const tgForm = document.getElementById('telegramForm');
+    const errBox = document.getElementById('authErrorBox');
+    const title = document.getElementById('authTitle');
+    const sub = document.getElementById('authSub');
+    const promptEl = document.getElementById('authSwitchPrompt');
+    const toggleBtn = document.getElementById('authModeToggleBtn');
+    const openTgBtn = document.getElementById('openTgAuthBtn');
+
+    if (errBox) errBox.hidden = true;
+    if (loginForm) loginForm.hidden = authModalMode !== 'login';
+    if (regForm) regForm.hidden = authModalMode !== 'register';
+    if (tgForm) tgForm.hidden = authModalMode !== 'telegram';
+
+    if (!IS_ADMIN_ROUTE) {
+      if (authModalMode === 'register') {
+        if (title) title.textContent = 'Mijoz ro‘yxatdan o‘tishi';
+        if (sub) sub.textContent = 'Yangi shaxsiy kabinet oching va buyurtmalaringizni onlayn kuzating';
+        if (promptEl) promptEl.textContent = 'Hisobingiz bormi?';
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Login bilan kirish →';
+          toggleBtn.dataset.mode = 'login';
+        }
+        if (openTgBtn) openTgBtn.hidden = false;
+      } else if (authModalMode === 'telegram') {
+        if (title) title.textContent = 'Telegram orqali tezkor kirish';
+        if (sub) sub.textContent = 'Parol eslab qolmasdan Telegram @username orqali bir zumda kiring';
+        if (promptEl) promptEl.textContent = 'Login va parol orqali kirmoqchimisiz?';
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Oddiy kirishga qaytish →';
+          toggleBtn.dataset.mode = 'login';
+        }
+        if (openTgBtn) openTgBtn.hidden = true;
+      } else {
+        if (title) title.textContent = 'Mijoz sifatida kirish';
+        if (sub) sub.textContent = 'Buyurtma qoldirish va smetani tasdiqlash uchun hisobingizga kiring';
+        if (promptEl) promptEl.textContent = 'Hisobingiz yo‘qmi?';
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Ro‘yxatdan o‘tish →';
+          toggleBtn.dataset.mode = 'register';
+        }
+        if (openTgBtn) openTgBtn.hidden = false;
+      }
+    }
+  }
+
+  function openAuthModal(serviceCtx = null) {
+    if (serviceCtx) {
+      pendingServiceContext = serviceCtx;
+    }
+    if (currentUser) {
+      viewingLandingWhileLoggedIn = false;
+      updateShellVisibility();
+      applyPendingServiceToForm();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const srvBox = document.getElementById('authSelectedServiceBox');
+    const srvName = document.getElementById('authSelectedServiceName');
+    if (srvBox && srvName) {
+      if (pendingServiceContext && !IS_ADMIN_ROUTE) {
+        srvName.textContent = pendingServiceContext.service;
+        srvBox.hidden = false;
+      } else {
+        srvBox.hidden = true;
+      }
+    }
+
+    if (!IS_ADMIN_ROUTE) {
+      setAuthRoleTab('MIJOZ');
+      switchAuthMode('login');
+    }
+    const authView = document.getElementById('authView');
+    if (authView) {
+      authView.hidden = false;
+      authView.classList.add('open');
+    }
+    setTimeout(() => document.getElementById('loginInput')?.focus(), 80);
+  }
+
+  function closeAuthModal() {
+    if (IS_ADMIN_ROUTE && !currentUser) return;
+    const authView = document.getElementById('authView');
+    if (authView) {
+      authView.classList.remove('open');
+      authView.hidden = true;
+    }
   }
 
   function configureAdminRouteUI() {
@@ -241,8 +347,12 @@
     document.title = 'TechFix P11 — SuperAdmin Portali (/admin)';
     const primaryNav = document.getElementById('primaryNavLinks');
     if (primaryNav) primaryNav.hidden = true;
+    const openBtn = document.getElementById('openAuthModalBtn');
+    if (openBtn) openBtn.hidden = true;
     const navLink = document.getElementById('adminPortalNavLink');
     if (navLink) navLink.hidden = false;
+    const extras = document.getElementById('customerAuthExtras');
+    if (extras) extras.hidden = true;
     const pill = document.getElementById('authHeadPill');
     if (pill) pill.textContent = '👑 SuperAdmin · Maxsus kirish yo‘li (/admin)';
     const title = document.getElementById('authTitle');
@@ -253,7 +363,7 @@
     if (roleSwitch) roleSwitch.hidden = true;
     const foot = document.getElementById('authFootNote');
     if (foot) {
-      foot.innerHTML = '🔒 Faqat SuperAdmin kirishi uchun. <a href="./">← Asosiy kabinetga qaytish</a>';
+      foot.innerHTML = '🔒 Faqat SuperAdmin kirishi uchun. <a href="./">← Asosiy sahifaga qaytish</a>';
     }
     setAuthRoleTab('SUPERADMIN');
   }
@@ -332,6 +442,8 @@
     }
 
     document.getElementById('passwordInput').value = '';
+    viewingLandingWhileLoggedIn = false;
+    closeAuthModal();
     hideToast();
     activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';
     activeFilter = 'ALL';
@@ -339,8 +451,180 @@
     const sInput = document.getElementById('searchOrderInput');
     if (sInput) sInput.value = '';
     await enterWorkspace();
-    if (!IS_ADMIN_ROUTE) {
-      scrollToCabinet(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleRegisterSubmit(event) {
+    event.preventDefault();
+    const fullName = document.getElementById('regFullName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const login = document.getElementById('regLogin').value.trim().toLowerCase();
+    const password = document.getElementById('regPassword').value;
+    const errBox = document.getElementById('authErrorBox');
+    errBox.hidden = true;
+
+    if (apiOnline) {
+      const res = await fetch('./api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, phone, login, password })
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        errBox.textContent = result.message || 'Ro‘yxatdan o‘tishda xatolik.';
+        errBox.hidden = false;
+        return;
+      }
+      saveSession(result.user, result.token);
+    } else {
+      const users = loadLocalUsers();
+      const created = await window.SecurityPolicy.createAccountRecord(
+        { login, password, role: 'MIJOZ', fullName, phone, title: 'Mijoz (Onlayn kabinet)' },
+        users
+      );
+      if (!created.accepted) {
+        errBox.textContent = created.message;
+        errBox.hidden = false;
+        return;
+      }
+      users.push(created.account);
+      saveLocalUsers(users);
+      const pubUser = window.SecurityPolicy.toPublicUser(created.account);
+      recordLocalSecEvent('AUTH_REGISTER', pubUser.login, `Yangi mijoz ro'yxatdan o'tdi: ${pubUser.fullName}`);
+      saveSession(pubUser, 'local_webcrypto_session');
+    }
+
+    document.getElementById('registerForm')?.reset();
+    viewingLandingWhileLoggedIn = false;
+    closeAuthModal();
+    activeStaffTab = 'orders';
+    await enterWorkspace();
+    showToast(`Xush kelibsiz, ${currentUser.fullName}! Shaxsiy kabinetingiz tayyor.`, 'ok');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleTelegramSubmit(event) {
+    event.preventDefault();
+    const username = document.getElementById('tgUsername').value.trim();
+    const fullName = document.getElementById('tgFullName').value.trim();
+    const phone = document.getElementById('tgPhone').value.trim();
+    const errBox = document.getElementById('authErrorBox');
+    errBox.hidden = true;
+
+    if (apiOnline) {
+      const res = await fetch('./api/auth/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, fullName, phone })
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        errBox.textContent = result.message || 'Telegram orqali kirishda xatolik.';
+        errBox.hidden = false;
+        return;
+      }
+      saveSession(result.user, result.token);
+    } else {
+      const cleanHandle = username.replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9_]{3,26}$/.test(cleanHandle)) {
+        errBox.textContent = 'Telegram @username kamida 3 ta harf/raqamdan iborat bo‘lishi kerak.';
+        errBox.hidden = false;
+        return;
+      }
+      const tgLogin = `tg_${cleanHandle}`;
+      const users = loadLocalUsers();
+      let account = users.find((u) => u.login === tgLogin);
+      if (!account) {
+        const created = await window.SecurityPolicy.createAccountRecord(
+          {
+            login: tgLogin,
+            password: 'TgSecret_' + Date.now(),
+            role: 'MIJOZ',
+            fullName: fullName || `@${cleanHandle}`,
+            phone: phone || '+998 90 000 00 00',
+            title: `Telegram Mijoz (@${cleanHandle})`
+          },
+          users
+        );
+        if (!created.accepted) {
+          errBox.textContent = created.message;
+          errBox.hidden = false;
+          return;
+        }
+        account = created.account;
+        users.push(account);
+        saveLocalUsers(users);
+      }
+      const pubUser = window.SecurityPolicy.toPublicUser(account);
+      recordLocalSecEvent('AUTH_TELEGRAM', pubUser.login, `Telegram orqali tezkor kirish (@${cleanHandle})`);
+      saveSession(pubUser, 'local_webcrypto_session');
+    }
+
+    document.getElementById('telegramForm')?.reset();
+    viewingLandingWhileLoggedIn = false;
+    closeAuthModal();
+    activeStaffTab = 'orders';
+    await enterWorkspace();
+    showToast(`✈️ Telegram orqali xush kelibsiz, ${currentUser.fullName}!`, 'ok');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleCustomerRequestSubmit(event) {
+    event.preventDefault();
+    if (!currentUser) return;
+    const deviceType = document.getElementById('custReqType').value === 'Noutbuk' ? 'Noutbuk' : 'Smartfon';
+    const deviceModel = window.SecurityPolicy.sanitizeText(document.getElementById('custReqModel').value, 90);
+    const complaint = window.SecurityPolicy.sanitizeText(document.getElementById('custReqComplaint').value, 240);
+    if (!deviceModel || !complaint) {
+      showToast('Qurilma modeli va xizmat turini kiriting.', 'err');
+      return;
+    }
+
+    if (apiOnline) {
+      const res = await fetch('./api/orders/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ deviceType, deviceModel, complaint, customerPhone: currentUser.phone })
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        showToast(result.message || 'Ariza yuborishda xatolik.', 'err');
+        return;
+      }
+      selectedOrderId = result.order.id;
+      pendingServiceContext = null;
+      document.getElementById('customerRequestForm')?.reset();
+      await fetchOrders();
+      showToast(result.message, 'ok');
+    } else {
+      const nextNum = 101 + allOrders.length;
+      const now = new Date().toISOString();
+      const newOrder = enrichLocalOrder({
+        id: `ORD-${nextNum}`,
+        ownerLogin: currentUser.login,
+        customerName: currentUser.fullName,
+        customerPhone: currentUser.phone || '+998 90 000 00 00',
+        deviceType,
+        deviceModel,
+        serialNumber: `ONL-${nextNum}`,
+        complaint,
+        technicianName: 'Usta Karimov Anvar',
+        createdAt: now,
+        status: 'REGISTERED',
+        agreedVersion: null,
+        agreedPrice: null,
+        agreedDurationHours: null,
+        estimates: [],
+        history: [{ at: now, actor: 'MIJOZ', action: 'ONLAYN_ARIZA', detail: `Onlayn ariza: ${deviceModel} — ${complaint}` }]
+      });
+      allOrders.unshift(newOrder);
+      saveLocalOrders(allOrders);
+      selectedOrderId = newOrder.id;
+      pendingServiceContext = null;
+      document.getElementById('customerRequestForm')?.reset();
+      applyClientFilter();
+      renderAll();
+      showToast(`Arizangiz #${newOrder.id} raqami bilan qabul qilindi!`, 'ok');
     }
   }
 
@@ -360,28 +644,51 @@
   function updateShellVisibility() {
     const authView = document.getElementById('authView');
     const wsView = document.getElementById('workspaceView');
+    const landingEl = document.getElementById('landingContainer');
+    const openAuthBtn = document.getElementById('openAuthModalBtn');
+    const primaryNav = document.getElementById('primaryNavLinks');
     const userBar = document.getElementById('sessionUserBar');
     const userLbl = document.getElementById('sessionUserLabel');
+    const wsBadge = document.getElementById('wsWelcomeBadge');
     const staffNav = document.getElementById('staffNavBar');
     const custKpis = document.getElementById('customerKpis');
     const sidebar = document.getElementById('ordersSidebar');
     const layout = document.getElementById('ordersLayout');
 
     if (!currentUser) {
-      authView.hidden = false;
       wsView.hidden = true;
       userBar.hidden = true;
+      if (landingEl) landingEl.hidden = IS_ADMIN_ROUTE;
+      if (openAuthBtn) openAuthBtn.hidden = IS_ADMIN_ROUTE;
+      if (primaryNav) primaryNav.hidden = IS_ADMIN_ROUTE;
+      if (IS_ADMIN_ROUTE) {
+        authView.hidden = false;
+        authView.classList.add('open');
+      } else {
+        authView.classList.remove('open');
+        authView.hidden = true;
+      }
       return;
     }
 
+    authView.classList.remove('open');
     authView.hidden = true;
-    wsView.hidden = false;
+    if (openAuthBtn) openAuthBtn.hidden = true;
     userBar.hidden = false;
+
+    const showLandingNow = viewingLandingWhileLoggedIn && !IS_ADMIN_ROUTE;
+    if (landingEl) landingEl.hidden = !showLandingNow;
+    wsView.hidden = showLandingNow;
+    if (primaryNav) primaryNav.hidden = !showLandingNow || IS_ADMIN_ROUTE;
+
     const roleIcon = currentUser.role === 'SUPERADMIN' ? '👑' : currentUser.role === 'USTA' ? '🔧' : '👤';
-    userLbl.textContent = `${roleIcon} ${currentUser.fullName}`;
+    userLbl.textContent = showLandingNow ? `${roleIcon} Kabinetga qaytish` : `${roleIcon} ${currentUser.fullName}`;
+    if (wsBadge) wsBadge.textContent = `${roleIcon} ${currentUser.fullName} · ${currentUser.role}`;
 
     const adminTabBtn = document.getElementById('adminNavTab');
     if (adminTabBtn) adminTabBtn.hidden = currentUser.role !== 'SUPERADMIN';
+
+    applyPendingServiceToForm();
 
     if (isStaffRole(currentUser.role)) {
       staffNav.hidden = false;
@@ -1718,19 +2025,44 @@
         closeModal();
         return;
       }
+      const authBackdrop = document.getElementById('authView');
+      if (e.target === authBackdrop && !IS_ADMIN_ROUTE) {
+        closeAuthModal();
+        return;
+      }
 
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       const act = btn.dataset.action;
 
       if (act === 'toggle-theme') toggleTheme();
-      else if (act === 'go-cabinet') {
-        setActiveNavPill('narxlar');
-        scrollToCabinet(true);
+      else if (act === 'open-auth-modal') {
+        openAuthModal(null);
+      } else if (act === 'open-service-auth') {
+        openAuthModal({
+          service: btn.dataset.service || 'Servis xizmati',
+          deviceType: btn.dataset.deviceType || 'Smartfon'
+        });
+      } else if (act === 'close-auth-modal') {
+        closeAuthModal();
+      } else if (act === 'switch-auth-mode') {
+        switchAuthMode(btn.dataset.mode || 'login');
+      } else if (act === 'show-landing') {
+        viewingLandingWhileLoggedIn = true;
+        updateShellVisibility();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (act === 'toggle-landing-view') {
+        viewingLandingWhileLoggedIn = !viewingLandingWhileLoggedIn;
+        updateShellVisibility();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (act === 'nav-link') {
         const targetId = btn.dataset.target;
         if (targetId) {
           e.preventDefault();
+          if (currentUser && !viewingLandingWhileLoggedIn && !IS_ADMIN_ROUTE) {
+            viewingLandingWhileLoggedIn = true;
+            updateShellVisibility();
+          }
           setActiveNavPill(targetId);
           document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -1811,6 +2143,9 @@
     });
 
     document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
+    document.getElementById('registerForm')?.addEventListener('submit', handleRegisterSubmit);
+    document.getElementById('telegramForm')?.addEventListener('submit', handleTelegramSubmit);
+    document.getElementById('customerRequestForm')?.addEventListener('submit', handleCustomerRequestSubmit);
     document.getElementById('createUserForm')?.addEventListener('submit', handleCreateUser);
     document.getElementById('estimateForm')?.addEventListener('submit', submitNewEstimate);
     document.getElementById('receptionForm')?.addEventListener('submit', registerOrder);

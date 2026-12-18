@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bgOs" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#EEF5FC"/>
+      <stop offset="100%" stop-color="#D9E6F5"/>
+    </linearGradient>
+    <linearGradient id="glassCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="blueCore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0D63E5"/>
+    </linearGradient>
+    <filter id="softDrop" x="-25%" y="-25%" width="150%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="osGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="g"/>
+      <feMerge>
+        <feMergeNode in="g"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bgOs)"/>
+  <ellipse cx="400" cy="360" rx="240" ry="34" fill="#64748B" opacity="0.24" filter="url(#softDrop)"/>
+
+  <!-- Sleek Titanium Tablet / System Console Lying Isometric -->
+  <polygon points="180,275 495,182 630,278 315,376" fill="#334155"/>
+  <polygon points="180,265 495,172 630,268 315,366" fill="#0F172A" stroke="#94A3B8" stroke-width="2.5"/>
+  <polygon points="200,263 490,178 608,262 318,350" fill="#081A3A"/>
+
+  <!-- Floating Glass OS Layers (3D Stacked Holographic UI) -->
+  <g filter="url(#osGlow)">
+    <!-- Layer 1 -->
+    <polygon points="218,224 486,145 592,220 324,302" fill="url(#glassCard)" stroke="#7DD3FC" stroke-width="1.8"/>
+    <!-- Progress Bar & System Modules -->
+    <line x1="278" y1="246" x2="495" y2="181" stroke="#0EA5E9" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+    <line x1="278" y1="246" x2="445" y2="196" stroke="#E0F2FE" stroke-width="8" stroke-linecap="round"/>
+
+    <!-- Layer 2 (Top Floating Shield + Gear Core) -->
+    <polygon points="265,164 468,104 548,162 345,224" fill="url(#glassCard)" stroke="#BAE6FD" stroke-width="2"/>
+
+    <!-- Precision 3D Glowing Gear & Check Emblem -->
+    <circle cx="406" cy="162" r="34" fill="url(#blueCore)" stroke="#E0F2FE" stroke-width="2.5"/>
+    <circle cx="406" cy="162" r="21" fill="none" stroke="#BAE6FD" stroke-width="2" stroke-dasharray="6 5"/>
+    <polyline points="395,162 403,170 419,154" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -187,3 +187,71 @@ test('API-05 [SUPERADMIN ROUTE /admin] /admin sahifasi HTML qaytaradi va /admin/
     assert.equal(slashRes.headers.get('location'), '/admin');
   });
 });
+
+test('API-06 [REGISTER & TELEGRAM QUICK LOGIN] Mijoz ro‘yxatdan o‘tishi, Telegram tezkor kirishi va onlayn ariza ishlaydi', async () => {
+  await withServer(async (baseUrl) => {
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Yangi Mijoz',
+        phone: '+998 91 777 66 55',
+        login: 'yangi_mijoz',
+        password: 'MijozPass#1',
+        role: 'SUPERADMIN' // imtiyoz oshirishga urinish MIJOZ ga tushirilishi shart
+      })
+    });
+    assert.equal(regRes.status, 201);
+    const regBody = await regRes.json();
+    assert.equal(regBody.accepted, true);
+    assert.equal(regBody.user.role, 'MIJOZ');
+    assert.ok(regBody.token);
+
+    const tgRes1 = await fetch(`${baseUrl}/api/auth/telegram`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: '@dilshod_client',
+        fullName: 'Dilshod TG',
+        phone: '+998 90 999 88 77'
+      })
+    });
+    assert.equal(tgRes1.status, 200);
+    const tgBody1 = await tgRes1.json();
+    assert.equal(tgBody1.accepted, true);
+    assert.equal(tgBody1.isNewUser, true);
+    assert.equal(tgBody1.user.login, 'tg_dilshod_client');
+    assert.equal(tgBody1.user.role, 'MIJOZ');
+
+    const tgRes2 = await fetch(`${baseUrl}/api/auth/telegram`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'dilshod_client' })
+    });
+    const tgBody2 = await tgRes2.json();
+    assert.equal(tgBody2.isNewUser, false);
+
+    const reqOrderRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tgBody2.token}`
+      },
+      body: JSON.stringify({
+        deviceType: 'Smartfon',
+        deviceModel: 'iPhone 15 Pro',
+        complaint: 'Ekran almashtirish (telefon)'
+      })
+    });
+    assert.equal(reqOrderRes.status, 201);
+    const reqOrderBody = await reqOrderRes.json();
+    assert.equal(reqOrderBody.order.ownerLogin, 'tg_dilshod_client');
+
+    const myOrdersRes = await fetch(`${baseUrl}/api/orders`, {
+      headers: { Authorization: `Bearer ${tgBody2.token}` }
+    });
+    const myOrders = await myOrdersRes.json();
+    assert.equal(myOrders.orders.length, 1);
+    assert.equal(myOrders.orders[0].deviceModel, 'iPhone 15 Pro');
+  });
+});

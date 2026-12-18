@@ -420,6 +420,143 @@ function createRequestHandler(options = {}) {
         );
       }
 
+      // 2.1 Mijoz mustaqil ro'yxatdan o'tishi: POST /api/auth/register (Faqat MIJOZ roli)
+      if (pathname === '/api/auth/register' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const users = await store.loadUsers();
+        const created = await SecurityPolicy.createAccountRecord(
+          {
+            login: body.login,
+            password: body.password,
+            role: 'MIJOZ',
+            fullName: body.fullName,
+            phone: body.phone,
+            title: 'Mijoz (Onlayn kabinet)'
+          },
+          users
+        );
+        if (!created.accepted) {
+          logSecurityEvent(created.code, body.login || clientIp, created.message);
+          return sendJson(res, created.status, created);
+        }
+        users.push(created.account);
+        await store.saveUsers(users);
+        const publicUser = SecurityPolicy.toPublicUser(created.account);
+        const token = tokens.sign(publicUser);
+        logSecurityEvent('AUTH_REGISTER', publicUser.login, `Yangi mijoz ro'yxatdan o'tdi: ${publicUser.fullName}`);
+        const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict${secureAttr}`;
+        return sendJson(
+          res,
+          201,
+          {
+            accepted: true,
+            code: 'AUTH_REGISTERED',
+            message: `Xush kelibsiz, ${publicUser.fullName}! Hisobingiz yaratildi.`,
+            token,
+            user: publicUser
+          },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
+      // 2.2 Telegram orqali tezkor kirish: POST /api/auth/telegram (Faqat MIJOZ roli)
+      if (pathname === '/api/auth/telegram' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const botToken = process.env.TELEGRAM_BOT_TOKEN || '';
+        if (botToken && body.hash) {
+          const checkFields = Object.keys(body)
+            .filter((k) => k !== 'hash' && body[k] !== undefined && body[k] !== null && body[k] !== '')
+            .sort()
+            .map((k) => `${k}=${body[k]}`)
+            .join('\n');
+          const secretKey = crypto.createHash('sha256').update(botToken, 'utf8').digest();
+          const expectedHash = crypto.createHmac('sha256', secretKey).update(checkFields, 'utf8').digest('hex');
+          if (expectedHash !== String(body.hash)) {
+            logSecurityEvent('ERR_TG_HASH', clientIp, 'Telegram imzosi tasdiqlanmadi');
+            return sendJson(res, 401, {
+              accepted: false,
+              code: 'ERR_TG_SIGNATURE',
+              message: 'Telegram avtorizatsiya imzosi haqiqiy emas.'
+            });
+          }
+        }
+
+        const rawHandle = String(body.username || '')
+          .trim()
+          .replace(/^@+/, '')
+          .toLowerCase();
+        if (!/^[a-z0-9_]{3,26}$/.test(rawHandle)) {
+          return sendJson(res, 400, {
+            accepted: false,
+            code: 'ERR_INVALID_TG_USERNAME',
+            message: 'Telegram @username kamida 3 ta harf/raqamdan iborat bo‘lishi kerak (masalan: @dilshod_uz).'
+          });
+        }
+
+        const tgLogin = `tg_${rawHandle}`;
+        const fullName = SecurityPolicy.sanitizeText(body.fullName, 80) || `@${rawHandle}`;
+        const phone = SecurityPolicy.sanitizeText(body.phone, 28) || '+998 90 000 00 00';
+        const users = await store.loadUsers();
+        let account = users.find((u) => u.login === tgLogin);
+        let isNewUser = false;
+
+        if (account) {
+          if (account.active === false) {
+            logSecurityEvent('ERR_ACCOUNT_DISABLED', tgLogin, 'Bloklangan Telegram hisobiga kirish urinishi');
+            return sendJson(res, 403, {
+              accepted: false,
+              code: 'ERR_ACCOUNT_DISABLED',
+              message: 'Ushbu hisob SuperAdmin tomonidan vaqtincha bloklangan.'
+            });
+          }
+          if (body.fullName && fullName.length >= 2) account.fullName = fullName;
+          if (body.phone && phone.length >= 7) account.phone = phone;
+          await store.saveUsers(users);
+        } else {
+          const randomSecret = crypto.randomBytes(18).toString('hex');
+          const created = await SecurityPolicy.createAccountRecord(
+            {
+              login: tgLogin,
+              password: randomSecret,
+              role: 'MIJOZ',
+              fullName,
+              phone,
+              title: `Telegram Mijoz (@${rawHandle})`
+            },
+            users
+          );
+          if (!created.accepted) {
+            return sendJson(res, created.status, created);
+          }
+          account = created.account;
+          users.push(account);
+          await store.saveUsers(users);
+          isNewUser = true;
+        }
+
+        const publicUser = SecurityPolicy.toPublicUser(account);
+        const token = tokens.sign(publicUser);
+        logSecurityEvent(
+          isNewUser ? 'AUTH_TELEGRAM_REGISTER' : 'AUTH_TELEGRAM_LOGIN',
+          publicUser.login,
+          `Telegram orqali tezkor kirish (@${rawHandle})`
+        );
+        const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict${secureAttr}`;
+        return sendJson(
+          res,
+          200,
+          {
+            accepted: true,
+            code: 'AUTH_TELEGRAM_SUCCESS',
+            isNewUser,
+            message: `Telegram (@${rawHandle}) orqali muvaffaqiyatli kirdingiz!`,
+            token,
+            user: publicUser
+          },
+          { 'Set-Cookie': cookie }
+        );
+      }
+
       // Joriy sessiyani tekshirish
       const rawToken = extractAuthToken(req);
       const currentUser = tokens.verify(rawToken);
@@ -614,6 +751,68 @@ function createRequestHandler(options = {}) {
           );
         }
         return sendJson(res, 200, { orders: orders.map(enrichOrder) });
+      }
+
+      if (pathname === '/api/orders/request' && req.method === 'POST') {
+        if (!currentUser) {
+          return sendJson(res, 401, {
+            accepted: false,
+            code: 'ERR_UNAUTHORIZED',
+            message: 'Ariza qoldirish uchun avval tizimga kiring.'
+          });
+        }
+        const body = await readJsonBody(req);
+        const deviceType = body.deviceType === 'Noutbuk' ? 'Noutbuk' : 'Smartfon';
+        const deviceModel = SecurityPolicy.sanitizeText(body.deviceModel, 90);
+        const complaint = SecurityPolicy.sanitizeText(body.complaint, 240);
+        const customerPhone = SecurityPolicy.sanitizeText(body.customerPhone || currentUser.phone, 30) || '+998 90 000 00 00';
+
+        if (!deviceModel || !complaint) {
+          return sendJson(res, 400, {
+            accepted: false,
+            code: 'ERR_VALIDATION',
+            message: "Qurilma modeli va muammo tavsifi to'ldirilishi shart."
+          });
+        }
+
+        const orders = await store.loadOrders();
+        const nextNum = 101 + orders.length;
+        const now = new Date().toISOString();
+        const newOrder = {
+          id: `ORD-${nextNum}`,
+          ownerLogin: currentUser.login,
+          customerName: currentUser.fullName,
+          customerPhone,
+          deviceType,
+          deviceModel,
+          serialNumber: SecurityPolicy.sanitizeText(body.serialNumber || `ONL-${nextNum}`, 40),
+          complaint,
+          technicianName: 'Usta Karimov Anvar',
+          createdAt: now,
+          status: 'REGISTERED',
+          statusLabel: EstimatePolicy.ORDER_STATUS_LABELS.REGISTERED,
+          agreedVersion: null,
+          agreedPrice: null,
+          agreedDurationHours: null,
+          estimates: [],
+          history: [
+            {
+              at: now,
+              actor: 'MIJOZ',
+              action: 'ONLAYN_ARIZA',
+              detail: `Mijoz onlayn ariza qoldirdi (${deviceModel}): ${complaint}`
+            }
+          ]
+        };
+
+        orders.unshift(newOrder);
+        await store.saveOrders(orders);
+        logSecurityEvent('ORDER_ONLINE_REQUEST', currentUser.login, `Yangi onlayn ariza: ${newOrder.id} (${deviceModel})`);
+        return sendJson(res, 201, {
+          accepted: true,
+          message: `Arizangiz #${newOrder.id} raqami bilan qabul qilindi!`,
+          order: enrichOrder(newOrder)
+        });
       }
 
       if (pathname === '/api/orders' && req.method === 'POST') {
