@@ -1,5 +1,5 @@
 /**
- * P11 — TechFix Servis Kabineti (v1.2.0 Cyber-Hardened SaaS Edition)
+ * P11 — TechFix Servis Kabineti (v1.5.0 Luxury Cyber-Hardened SaaS Edition)
  * - Alohida Mijoz va Usta login/parol autentifikatsiyasi (RBAC + IDOR + Separation of Duties)
  * - Strict CSP (script-src 'self' — inline onclick yo'q, to'liq event delegation)
  * - XSS himoyasi (escapeHtml + textContent) va Brute-Force qalqoni (5/60s)
@@ -80,10 +80,10 @@
     const text = `${order.deviceType || ''} ${order.deviceModel || ''} ${order.complaint || ''}`.toLowerCase();
     if (/suv|namlik|suyuq|cho‘k|water/.test(text)) return './assets/srv-water.jpg';
     if (/batareya|akkumulyator|quvvat|zaryad|battery/.test(text)) return './assets/srv-battery.jpg';
-    if (/ssd|hdd|xotira|nvme/.test(text)) return './assets/srv-ssd.svg';
-    if (/dastur|os |windows|macos|virus|tizim/.test(text)) return './assets/srv-software.svg';
+    if (/ssd|hdd|xotira|nvme/.test(text)) return './assets/srv-ssd.jpg';
+    if (/dastur|os |windows|macos|virus|tizim/.test(text)) return './assets/srv-software.jpg';
     if (order.deviceType === 'Noutbuk' || /macbook|asus|lenovo|hp|dell|noutbuk|laptop/.test(text)) {
-      return './assets/srv-laptop.svg';
+      return './assets/srv-laptop.jpg';
     }
     return './assets/srv-screen.jpg';
   }

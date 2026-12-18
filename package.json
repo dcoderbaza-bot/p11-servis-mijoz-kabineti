@@ -1,6 +1,6 @@
 {
   "name": "p11-servis-mijoz-kabineti",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "description": "P11 — Telefon va noutbuk ta'mirlash servisining mijoz kabineti (DIK1305 Dasturiy injiniringga kirish loyihasi)",
   "main": "backend/server.js",
   "scripts": {

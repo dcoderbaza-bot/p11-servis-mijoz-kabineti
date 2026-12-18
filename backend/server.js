@@ -1,5 +1,5 @@
 /**
- * P11 — TechFix Servis Kabineti (v1.2.0 Cyber-Hardened Edition)
+ * P11 — TechFix Servis Kabineti (v1.5.0 Luxury Cyber-Hardened Edition)
  * Zero-dependency Node.js REST API Backend + RBAC Auth + Security Headers
  */
 'use strict';
@@ -395,7 +395,7 @@ function createRequestHandler(options = {}) {
         return sendJson(res, 200, {
           status: 'ok',
           projectCode: 'P11',
-          version: '1.3.0',
+          version: '1.5.0',
           roles: ['SUPERADMIN', 'USTA', 'MIJOZ'],
           runtime: process.env.VERCEL ? 'vercel-serverless' : 'node-http',
           storage: store.mode,
@@ -1157,7 +1157,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   const server = createAppServer();
   server.listen(port, () => {
-    console.log(`[P11 TechFix v1.2.0] Server ishga tushdi: http://localhost:${port}`);
+    console.log(`[P11 TechFix v1.5.0] Server ishga tushdi: http://localhost:${port}`);
     console.log(`[P11 UI/UX Prototip] http://localhost:${port}/prototype.html`);
   });
 }

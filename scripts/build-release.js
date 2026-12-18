@@ -37,7 +37,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       projectCode: 'P11',
-      version: '1.3.0',
+      version: '1.5.0',
       builtAt: new Date().toISOString(),
       student: "Temirov Dilshod Dilmurod o'g'li"
     },
