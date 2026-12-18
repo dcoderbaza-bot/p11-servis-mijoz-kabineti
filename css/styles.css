@@ -3531,8 +3531,59 @@ body.admin-route #authView {
 }
 
 @media (max-width: 640px) {
+  /* Prevent ANY grid/flex child from forcing viewport zoom-out on 360px-430px phones */
+  .main-wrap,
+  #landingContainer,
+  #workspaceView,
+  .tab-panel,
+  .layout-2col,
+  .layout-2col > *,
+  .dash-bento,
+  .dash-bento > *,
+  .compare-grid,
+  .compare-grid > *,
+  .kpi-grid,
+  .kpi-grid > *,
+  .tf-order-hero,
+  .tf-order-hero > *,
+  .tf-ws-hero,
+  .tf-ws-hero > *,
+  .tf-hero,
+  .tf-hero > *,
+  .tf-contact-showcase,
+  .tf-contact-showcase > *,
+  .tf-why-section,
+  .tf-why-section > *,
+  .card,
+  .est-box,
+  .form-grid,
+  .form-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .layout-2col,
+  .dash-bento,
+  .compare-grid,
+  .kpi-grid,
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
   .navbar {
-    padding: 9px 12px;
+    padding: 8px 12px;
+  }
+
+  .navbar-inner {
+    gap: 8px;
+  }
+
+  .tf-brand-sub {
+    font-size: 10px;
+  }
+
+  .nav-title {
+    font-size: 18px;
   }
 
   /* Single-row horizontally scrollable nav pill dock */
@@ -3540,6 +3591,9 @@ body.admin-route #authView {
     flex-wrap: nowrap;
     overflow-x: auto;
     justify-content: flex-start;
+    max-width: 100%;
+    padding: 3px;
+    gap: 2px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
@@ -3551,8 +3605,9 @@ body.admin-route #authView {
   .tf-nav-pill {
     flex-shrink: 0;
     white-space: nowrap;
-    padding: 7px 13px;
-    font-size: 12.8px;
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   .main-wrap {
@@ -3578,54 +3633,219 @@ body.admin-route #authView {
 
   .user-session-pill {
     height: 36px;
+    max-width: calc(100vw - 74px);
   }
 
-  /* Compact 3-col hero stats bento */
+  .session-name {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Hero compact mobile typography & 3-col bento */
+  .tf-hero-pill {
+    font-size: 11px;
+    padding: 6px 11px;
+    max-width: 100%;
+  }
+
+  .tf-hero-title {
+    font-size: clamp(28px, 8.2vw, 38px);
+    line-height: 1.08;
+  }
+
+  .tf-hero-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tf-btn-cta,
+  .tf-btn-video {
+    width: 100%;
+    justify-content: center;
+  }
+
   .tf-hero-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 7px;
     width: 100%;
   }
 
   .tf-stat-chip {
-    padding: 10px 8px;
+    padding: 9px 6px;
     border-radius: 13px;
   }
 
   .tf-stat-chip strong {
-    font-size: 15px;
+    font-size: 14.5px;
   }
 
   .tf-stat-chip span {
-    font-size: 10.4px;
-    line-height: 1.25;
+    font-size: 10px;
+    line-height: 1.22;
   }
 
+  /* Logged-in Executive Hero & Workspace Mobile */
+  .tf-ws-hero {
+    padding: 18px 16px;
+    border-radius: 22px;
+    gap: 16px;
+  }
+
+  .tf-ws-hero-title {
+    font-size: 22px;
+  }
+
+  .tf-ws-hero-actions {
+    gap: 7px;
+  }
+
+  .tf-glass-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .workspace-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .tf-quick-req-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .tf-quick-req-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* Order Detail & Smeta Diff Mobile (ZERO clipping!) */
+  .tf-order-hero {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .order-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .order-head .status-pill,
+  .tf-order-hero .status-pill {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.3;
+    max-width: 100%;
+  }
+
+  .order-meta-strip {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    word-break: break-word;
+  }
+
+  .tf-order-thumb {
+    max-width: 100%;
+  }
+
+  .est-box {
+    padding: 15px 13px;
+    border-radius: 15px;
+  }
+
+  .est-table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .est-table td {
+    padding: 7px 6px;
+    font-size: 12.2px;
+    word-break: break-word;
+  }
+
+  .est-table td:last-child {
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .decision-panel,
+  .followup-panel {
+    padding: 14px;
+  }
+
+  .decision-panel .btn-group,
+  .followup-panel .btn-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .decision-panel .btn,
+  .followup-panel .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Tables stay strictly inside their overflow-x:auto card wrapper */
   .action-table {
-    min-width: 540px;
+    min-width: 520px;
+  }
+
+  /* Modals: full thumb-friendly scrollability on compact phones */
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .modal-card {
+    padding: 18px 15px;
+    border-radius: 20px;
+    margin: auto 0;
   }
 
   .auth-card,
   .tf-auth-modal-card {
-    padding: 22px 18px;
-    border-radius: 20px;
+    padding: 22px 16px 18px;
+    border-radius: 22px;
+    margin: auto 0;
   }
 
   .card {
-    padding: 16px 15px;
+    padding: 16px 14px;
     border-radius: 18px;
+  }
+
+  .card-title {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .seg-tabs {
     width: 100%;
-    border-radius: 18px;
+    border-radius: 16px;
+    gap: 4px;
   }
 
   .seg-tab {
     flex: 1 1 46%;
     justify-content: center;
-    padding: 8px 10px;
-    font-size: 12.2px;
+    padding: 8px 8px;
+    font-size: 11.8px;
   }
 
   .split-grid {
@@ -3639,6 +3859,60 @@ body.admin-route #authView {
   .btn-group .btn {
     flex: 1 1 auto;
     justify-content: center;
+  }
+
+  /* Contact & Malika A39 cards on small phones */
+  .tf-contact-showcase {
+    padding: 20px 14px;
+    border-radius: 22px;
+    gap: 20px;
+  }
+
+  .tf-contact-card {
+    padding: 11px 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .tf-cc-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .tf-cc-body strong {
+    font-size: 13.5px;
+  }
+
+  .tf-cc-arrow {
+    padding: 4.5px 9px;
+    font-size: 11px;
+  }
+
+  .tf-map-btn-row .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Footer mobile clean stacking */
+  .tf-footer {
+    padding: 26px 14px 20px;
+  }
+
+  .tf-footer-top,
+  .tf-footer-contact-strip,
+  .tf-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .tf-footer-nav,
+  .tf-footer-contact-pills,
+  .tf-footer-tools {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 
