@@ -13,7 +13,7 @@ const { URL } = require('node:url');
 const EstimatePolicy = require('../src/domain/estimatePolicy');
 const SecurityPolicy = require('../src/security/securityPolicy');
 const { createPostgresStore } = require('../src/db/postgresStore');
-const { getInitialOrders } = require('../data/seedOrders');
+const { getInitialOrders, getDefaultSettings } = require('../data/seedOrders');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const RUNTIME_DB_PATH = path.join(ROOT_DIR, 'data', 'runtime-db.json');
@@ -57,7 +57,8 @@ function createStore(options = {}) {
       if (!memoryState) {
         memoryState = {
           orders: JSON.parse(JSON.stringify(getInitialOrders())),
-          users: SecurityPolicy.getDefaultAccounts()
+          users: SecurityPolicy.getDefaultAccounts(),
+          settings: getDefaultSettings()
         };
       }
       return memoryState;
@@ -65,7 +66,8 @@ function createStore(options = {}) {
     if (!fs.existsSync(RUNTIME_DB_PATH)) {
       const initial = {
         orders: getInitialOrders(),
-        users: SecurityPolicy.getDefaultAccounts()
+        users: SecurityPolicy.getDefaultAccounts(),
+        settings: getDefaultSettings()
       };
       fs.mkdirSync(path.dirname(RUNTIME_DB_PATH), { recursive: true });
       fs.writeFileSync(RUNTIME_DB_PATH, JSON.stringify(initial, null, 2), 'utf8');
@@ -73,11 +75,12 @@ function createStore(options = {}) {
     }
     const raw = JSON.parse(fs.readFileSync(RUNTIME_DB_PATH, 'utf8'));
     if (Array.isArray(raw)) {
-      return { orders: raw, users: SecurityPolicy.getDefaultAccounts() };
+      return { orders: raw, users: SecurityPolicy.getDefaultAccounts(), settings: getDefaultSettings() };
     }
     return {
       orders: Array.isArray(raw.orders) ? raw.orders : getInitialOrders(),
-      users: Array.isArray(raw.users) ? raw.users : SecurityPolicy.getDefaultAccounts()
+      users: Array.isArray(raw.users) ? raw.users : SecurityPolicy.getDefaultAccounts(),
+      settings: raw.settings ? { ...getDefaultSettings(), ...raw.settings } : getDefaultSettings()
     };
   }
 
@@ -120,12 +123,25 @@ function createStore(options = {}) {
     return state;
   }
 
+  async function loadSettings() {
+    return { ...getDefaultSettings(), ...(loadState().settings || {}) };
+  }
+
+  async function saveSettings(nextSettings) {
+    const state = loadState();
+    state.settings = { ...getDefaultSettings(), ...nextSettings };
+    saveState(state);
+    return state.settings;
+  }
+
   return {
     mode: inMemory ? 'in-memory' : 'file-json',
     loadOrders,
     saveOrders,
     loadUsers,
     saveUsers,
+    loadSettings,
+    saveSettings,
     resetOrders
   };
 }
@@ -388,6 +404,12 @@ function createRequestHandler(options = {}) {
         });
       }
 
+      // 1.5 Ochiq sayt bog'lanish va manzil sozlamalari: GET /api/settings
+      if (pathname === '/api/settings' && req.method === 'GET') {
+        const settings = typeof store.loadSettings === 'function' ? await store.loadSettings() : getDefaultSettings();
+        return sendJson(res, 200, { accepted: true, settings });
+      }
+
       // 2. Autentifikatsiya: POST /api/auth/login
       if (pathname === '/api/auth/login' && req.method === 'POST') {
         const body = await readJsonBody(req);
@@ -615,6 +637,61 @@ function createRequestHandler(options = {}) {
       }
 
       // 2.5 SUPERADMIN Boshqaruv API'lari (/api/admin/*)
+      if (pathname === '/api/admin/settings' && (req.method === 'POST' || req.method === 'PUT')) {
+        const perm = SecurityPolicy.authorizeAction(currentUser, 'MANAGE_USERS');
+        if (!perm.allowed) {
+          logSecurityEvent(perm.code, currentUser?.login, `${req.method} /api/admin/settings rad etildi`);
+          return sendJson(res, perm.status, { accepted: false, code: perm.code, message: perm.message });
+        }
+        const body = await readJsonBody(req);
+        const current = typeof store.loadSettings === 'function' ? await store.loadSettings() : getDefaultSettings();
+
+        const phone = SecurityPolicy.sanitizeText(body.phone ?? current.phone, 32) || current.phone;
+        const rawTg = SecurityPolicy.sanitizeText(body.telegram ?? current.telegram, 90) || current.telegram;
+        const rawIg = SecurityPolicy.sanitizeText(body.instagram ?? current.instagram, 90) || current.instagram;
+        const address = SecurityPolicy.sanitizeText(body.address ?? current.address, 140) || current.address;
+        const landmark = SecurityPolicy.sanitizeText(body.landmark ?? current.landmark, 100) || current.landmark;
+        const workHours = SecurityPolicy.sanitizeText(body.workHours ?? current.workHours, 80) || current.workHours;
+        const rawMap = SecurityPolicy.sanitizeText(body.mapUrl ?? current.mapUrl, 220) || current.mapUrl;
+
+        const tgHandle = rawTg
+          .replace(/^https?:\/\/(www\.)?t\.me\//i, '')
+          .replace(/^@+/, '')
+          .replace(/[^a-zA-Z0-9_]/g, '');
+        const telegram = tgHandle ? `@${tgHandle}` : current.telegram;
+        const telegramUrl = tgHandle ? `https://t.me/${tgHandle}` : current.telegramUrl;
+
+        const igHandle = rawIg
+          .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+          .replace(/\/+$/, '')
+          .replace(/^@+/, '')
+          .replace(/[^a-zA-Z0-9._]/g, '');
+        const instagram = igHandle ? `@${igHandle}` : current.instagram;
+        const instagramUrl = igHandle ? `https://instagram.com/${igHandle}` : current.instagramUrl;
+
+        const mapUrl = /^https?:\/\//i.test(rawMap) ? rawMap : current.mapUrl;
+
+        const nextSettings = {
+          phone,
+          telegram,
+          telegramUrl,
+          instagram,
+          instagramUrl,
+          address,
+          landmark,
+          workHours,
+          mapUrl
+        };
+        const saved = typeof store.saveSettings === 'function' ? await store.saveSettings(nextSettings) : nextSettings;
+        logSecurityEvent('ADMIN_SETTINGS_UPDATED', currentUser.login, `Aloqa va manzil yangilandi: ${phone}, ${telegram}, ${instagram}`);
+        return sendJson(res, 200, {
+          accepted: true,
+          code: 'SETTINGS_UPDATED',
+          message: 'Sayt bog‘lanish ma’lumotlari va manzil muvaffaqiyatli yangilandi.',
+          settings: saved
+        });
+      }
+
       if (pathname === '/api/admin/users' && req.method === 'GET') {
         const perm = SecurityPolicy.authorizeAction(currentUser, 'MANAGE_USERS');
         if (!perm.allowed) {

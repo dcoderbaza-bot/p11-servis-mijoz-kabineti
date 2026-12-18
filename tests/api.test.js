@@ -154,6 +154,13 @@ test('API-04 [NEON POSTGRES STORE]: postgresStore.js jadvallarni yaratadi, seed 
     if (q.startsWith('SELECT at, type, actor, detail FROM p11_security_events')) {
       return secRows.slice(0, values[0] || 40);
     }
+    if (q.startsWith('INSERT INTO p11_settings')) {
+      mockSql._settings = JSON.parse(values[0]);
+      return [];
+    }
+    if (q.startsWith('SELECT data FROM p11_settings')) {
+      return mockSql._settings ? [{ data: mockSql._settings }] : [];
+    }
     return [];
   };
 
@@ -162,6 +169,12 @@ test('API-04 [NEON POSTGRES STORE]: postgresStore.js jadvallarni yaratadi, seed 
   const users = await store.loadUsers();
   assert.equal(orders.length, 3);
   assert.equal(users.length, 5);
+
+  const defSettings = await store.loadSettings();
+  assert.match(defSettings.address, /Malika bozor/i);
+  await store.saveSettings({ ...defSettings, phone: '+998 97 700 39 39' });
+  const savedSettings = await store.loadSettings();
+  assert.equal(savedSettings.phone, '+998 97 700 39 39');
 
   orders[0].agreedPrice = 1650000;
   await store.saveOrders(orders);
@@ -253,5 +266,51 @@ test('API-06 [REGISTER & TELEGRAM QUICK LOGIN] Mijoz ro‘yxatdan o‘tishi, Tel
     const myOrders = await myOrdersRes.json();
     assert.equal(myOrders.orders.length, 1);
     assert.equal(myOrders.orders[0].deviceModel, 'iPhone 15 Pro');
+  });
+});
+
+test('API-07 [SUPERADMIN CONTACT SETTINGS] Malika bozor A39 manzili va aloqa tarmoqlarini faqat SuperAdmin yangilay oladi', async () => {
+  await withServer(async (baseUrl) => {
+    const pubRes = await fetch(`${baseUrl}/api/settings`);
+    assert.equal(pubRes.status, 200);
+    const pubBody = await pubRes.json();
+    assert.match(pubBody.settings.address, /A39/i);
+
+    const ustaToken = await loginAs(baseUrl, 'usta', 'Usta#2026');
+    const denyRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ustaToken}`
+      },
+      body: JSON.stringify({ phone: '+998 99 000 00 00' })
+    });
+    assert.equal(denyRes.status, 403);
+
+    const adminToken = await loginAs(baseUrl, 'superadmin', 'SuperAdmin#2026');
+    const updRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`
+      },
+      body: JSON.stringify({
+        phone: '+998 93 390 00 39',
+        telegram: 'https://t.me/techfix_a39_new',
+        instagram: '@techfix_malika_a39',
+        address: 'Toshkent sh., Malika bozor, A39-do‘kon (1-qavat)'
+      })
+    });
+    assert.equal(updRes.status, 200);
+    const updBody = await updRes.json();
+    assert.equal(updBody.settings.phone, '+998 93 390 00 39');
+    assert.equal(updBody.settings.telegram, '@techfix_a39_new');
+    assert.equal(updBody.settings.telegramUrl, 'https://t.me/techfix_a39_new');
+    assert.equal(updBody.settings.instagram, '@techfix_malika_a39');
+    assert.equal(updBody.settings.instagramUrl, 'https://instagram.com/techfix_malika_a39');
+
+    const checkRes = await fetch(`${baseUrl}/api/settings`);
+    const checkBody = await checkRes.json();
+    assert.equal(checkBody.settings.phone, '+998 93 390 00 39');
   });
 });

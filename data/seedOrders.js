@@ -177,5 +177,19 @@
     ];
   }
 
-  return { getInitialOrders };
+  function getDefaultSettings() {
+    return {
+      phone: '+998 90 123 45 67',
+      telegram: '@techfix_malika',
+      telegramUrl: 'https://t.me/techfix_malika',
+      instagram: '@techfix.a39',
+      instagramUrl: 'https://instagram.com/techfix.a39',
+      address: "Toshkent sh., Malika bozor (Fleshka savdo majmuasi), A39-do‘kon",
+      landmark: "A-blok, 1-qavat, A39-do‘kon",
+      workHours: 'Har kuni: 09:00 – 20:00',
+      mapUrl: 'https://maps.google.com/?q=Malika+bozor+Tashkent'
+    };
+  }
+
+  return { getInitialOrders, getDefaultSettings };
 });

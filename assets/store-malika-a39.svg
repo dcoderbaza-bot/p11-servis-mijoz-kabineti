@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" width="880" height="540">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#05132B"/>
+      <stop offset="52%" stop-color="#0A2552"/>
+      <stop offset="100%" stop-color="#0D3B82"/>
+    </linearGradient>
+    <linearGradient id="facadeTop" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="50%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="signBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D63E5"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#BAE6FD" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="pavement" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0B1933"/>
+      <stop offset="100%" stop-color="#040B1A"/>
+    </linearGradient>
+    <filter id="ledGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="cardDrop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020817" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Twilight Architectural Backdrop -->
+  <rect width="880" height="540" fill="url(#skyGrad)"/>
+  <circle cx="710" cy="105" r="190" fill="#38BDF8" opacity="0.14" filter="url(#ledGlow)"/>
+  <circle cx="150" cy="130" r="160" fill="#2563EB" opacity="0.16" filter="url(#ledGlow)"/>
+
+  <!-- Malika Shopping Complex Modern Mall Architecture -->
+  <rect x="48" y="64" width="784" height="362" rx="18" fill="url(#facadeTop)" stroke="#334155" stroke-width="2.5"/>
+  <!-- Upper Mall Header Strip -->
+  <rect x="48" y="64" width="784" height="52" rx="14" fill="#091326"/>
+  <text x="84" y="96" fill="#94A3B8" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="16" font-weight="800" letter-spacing="2.5">MALIKA SAVDO MAJMUASI · A-BLOK</text>
+  <rect x="688" y="76" width="118" height="28" rx="14" fill="#0D63E5" opacity="0.25" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="747" y="95" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">09:00–20:00</text>
+
+  <!-- Illuminated TechFix A-39 Boutique Fascia Sign -->
+  <g filter="url(#ledGlow)">
+    <rect x="92" y="132" width="696" height="68" rx="14" fill="url(#signBlue)" stroke="#7DD3FC" stroke-width="2"/>
+  </g>
+  <!-- Store Logo Badge inside Sign -->
+  <rect x="116" y="146" width="40" height="40" rx="10" fill="#FFFFFF"/>
+  <rect x="128" y="152" width="16" height="28" rx="3.5" stroke="#0D63E5" stroke-width="2.6" fill="#E0F2FE"/>
+  <path d="M124 176 L146 156" stroke="#0D63E5" stroke-width="3.6" stroke-linecap="round"/>
+
+  <text x="170" y="175" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="30" font-weight="800">TechFix Servis Markazi</text>
+
+  <!-- Prominent A39-DO'KON Illuminated Pill -->
+  <rect x="584" y="145" width="184" height="42" rx="11" fill="#06152E" stroke="#BAE6FD" stroke-width="2"/>
+  <text x="676" y="172" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, Inter, monospace" font-size="20" font-weight="800">A39-DO‘KON</text>
+
+  <!-- Panoramic Glass Storefront Windows (3 Bays) -->
+  <!-- Left Showcase Window: Smartphones & OLED -->
+  <rect x="96" y="214" width="212" height="194" rx="10" fill="url(#windowGlow)" stroke="#7DD3FC" stroke-width="2"/>
+  <!-- Interior Showcase Pedestal & Phones -->
+  <rect x="122" y="334" width="160" height="58" rx="6" fill="#0F172A" opacity="0.88"/>
+  <rect x="148" y="274" width="32" height="54" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+  <rect x="192" y="264" width="36" height="64" rx="6" fill="#1E293B" stroke="#0D63E5" stroke-width="2.2"/>
+  <rect x="240" y="278" width="28" height="50" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+  <text x="202" y="366" text-anchor="middle" fill="#E0F2FE" font-family="Inter, sans-serif" font-size="12.5" font-weight="700">iPhone · Samsung · Xiaomi</text>
+
+  <!-- Center Automatic Glass Double Entrance Door -->
+  <rect x="324" y="214" width="232" height="212" rx="10" fill="#0B2247" stroke="#60A5FA" stroke-width="2.5"/>
+  <rect x="334" y="224" width="104" height="196" fill="#E0F2FE" opacity="0.82"/>
+  <rect x="442" y="224" width="104" height="196" fill="#E0F2FE" opacity="0.82"/>
+  <!-- Door Handles & A39 Decal -->
+  <line x1="428" y1="305" x2="428" y2="345" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+  <line x1="452" y1="305" x2="452" y2="345" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+  <rect x="372" y="252" width="136" height="36" rx="8" fill="#0D63E5"/>
+  <text x="440" y="275" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="800">KIRISH · A39</text>
+
+  <!-- Right Showcase Window: MacBook & Ultrabook Lab -->
+  <rect x="572" y="214" width="212" height="194" rx="10" fill="url(#windowGlow)" stroke="#7DD3FC" stroke-width="2"/>
+  <rect x="598" y="334" width="160" height="58" rx="6" fill="#0F172A" opacity="0.88"/>
+  <!-- Laptop silhouettes on display -->
+  <rect x="620" y="278" width="58" height="38" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+  <line x1="612" y1="319" x2="686" y2="319" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+  <rect x="696" y="284" width="48" height="32" rx="4" fill="#0F172A" stroke="#0D63E5" stroke-width="2"/>
+  <line x1="690" y1="319" x2="750" y2="319" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+  <text x="678" y="366" text-anchor="middle" fill="#E0F2FE" font-family="Inter, sans-serif" font-size="12.5" font-weight="700">MacBook · NVMe · Diagnostika</text>
+
+  <!-- Reflective Forecourt Pavement -->
+  <rect x="0" y="426" width="880" height="114" fill="url(#pavement)"/>
+  <line x1="48" y1="426" x2="832" y2="426" stroke="#38BDF8" stroke-width="2" opacity="0.6"/>
+  <!-- Subtle light reflection on floor -->
+  <rect x="96" y="432" width="688" height="38" fill="#38BDF8" opacity="0.09"/>
+
+  <!-- Floating Mini GPS Map Pin Card (Bottom Right Overlay) -->
+  <g filter="url(#cardDrop)" transform="translate(548, 412)">
+    <rect x="0" y="0" width="296" height="98" rx="16" fill="#FFFFFF"/>
+    <!-- Mini Stylized Street Map Box -->
+    <rect x="12" y="12" width="76" height="74" rx="11" fill="#E0F2FE"/>
+    <path d="M12 48 L88 34 M44 12 L56 86" stroke="#93C5FD" stroke-width="4"/>
+    <circle cx="50" cy="44" r="13" fill="#0D63E5"/>
+    <circle cx="50" cy="44" r="5" fill="#FFFFFF"/>
+    <!-- Address Copy -->
+    <text x="102" y="34" fill="#0D63E5" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800">📍 RASMIY MANZIL</text>
+    <text x="102" y="56" fill="#0B1324" font-family="Plus Jakarta Sans, sans-serif" font-size="15.5" font-weight="800">Malika bozor, A39-do‘kon</text>
+    <text x="102" y="76" fill="#5B6B84" font-family="Inter, sans-serif" font-size="12" font-weight="600">Toshkent sh. · A-blok, 1-qavat</text>
+  </g>
+</svg>

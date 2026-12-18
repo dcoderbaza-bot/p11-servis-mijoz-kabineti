@@ -10,6 +10,7 @@
 
   const STORAGE_KEY = 'p11_techfix_orders_v3';
   const USERS_STORAGE_KEY = 'p11_techfix_users_v3';
+  const SETTINGS_STORAGE_KEY = 'p11_techfix_settings_v3';
   const SESSION_KEY = 'p11_techfix_session_v3';
   const THEME_KEY = 'p11_techfix_theme';
   const IS_ADMIN_ROUTE = /^\/admin(\/|$)/i.test(window.location.pathname);
@@ -32,6 +33,19 @@
   let authModalMode = 'login';
   let pendingServiceContext = null;
   let viewingLandingWhileLoggedIn = false;
+  let siteSettings = window.SeedOrders.getDefaultSettings
+    ? window.SeedOrders.getDefaultSettings()
+    : {
+        phone: '+998 90 123 45 67',
+        telegram: '@techfix_malika',
+        telegramUrl: 'https://t.me/techfix_malika',
+        instagram: '@techfix.a39',
+        instagramUrl: 'https://instagram.com/techfix.a39',
+        address: "Toshkent sh., Malika bozor (Fleshka savdo majmuasi), A39-do‘kon",
+        landmark: "A-blok, 1-qavat, A39-do‘kon",
+        workHours: 'Har kuni: 09:00 – 20:00',
+        mapUrl: 'https://maps.google.com/?q=Malika+bozor+Tashkent'
+      };
   const localSecurityEvents = [];
 
   function isStaffRole(role) {
@@ -83,8 +97,9 @@
     const banner = document.getElementById('toastBanner');
     const txt = document.getElementById('toastText');
     if (!banner || !txt) return;
-    txt.textContent = (isError ? '✕ ' : '✓ ') + String(message || '');
-    banner.className = 'toast-banner show ' + (isError ? 'err' : 'ok');
+    const errFlag = isError === true || isError === 'err';
+    txt.textContent = (errFlag ? '✕ ' : '✓ ') + String(message || '');
+    banner.className = 'toast-banner show ' + (errFlag ? 'err' : 'ok');
   }
 
   function hideToast() {
@@ -823,6 +838,164 @@
           )
           .join('')
       : '<div class="sec-item muted-sm">Hozircha audit hodisalari qayd etilmagan.</div>';
+
+    populateAdminSettingsForm();
+  }
+
+  function normalizeClientSettings(input) {
+    const base = siteSettings;
+    const phone = window.SecurityPolicy.sanitizeText(input.phone ?? base.phone, 32) || base.phone;
+    const rawTg = window.SecurityPolicy.sanitizeText(input.telegram ?? base.telegram, 90) || base.telegram;
+    const rawIg = window.SecurityPolicy.sanitizeText(input.instagram ?? base.instagram, 90) || base.instagram;
+    const address = window.SecurityPolicy.sanitizeText(input.address ?? base.address, 140) || base.address;
+    const landmark = window.SecurityPolicy.sanitizeText(input.landmark ?? base.landmark, 100) || base.landmark;
+    const workHours = window.SecurityPolicy.sanitizeText(input.workHours ?? base.workHours, 80) || base.workHours;
+    const rawMap = window.SecurityPolicy.sanitizeText(input.mapUrl ?? base.mapUrl, 220) || base.mapUrl;
+
+    const tgHandle = rawTg
+      .replace(/^https?:\/\/(www\.)?t\.me\//i, '')
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9_]/g, '');
+    const igHandle = rawIg
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .replace(/\/+$/, '')
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9._]/g, '');
+
+    return {
+      phone,
+      telegram: tgHandle ? `@${tgHandle}` : base.telegram,
+      telegramUrl: tgHandle ? `https://t.me/${tgHandle}` : base.telegramUrl,
+      instagram: igHandle ? `@${igHandle}` : base.instagram,
+      instagramUrl: igHandle ? `https://instagram.com/${igHandle}` : base.instagramUrl,
+      address,
+      landmark,
+      workHours,
+      mapUrl: /^https?:\/\//i.test(rawMap) ? rawMap : base.mapUrl
+    };
+  }
+
+  function renderSiteSettings() {
+    const s = siteSettings;
+    const telHref = 'tel:' + String(s.phone || '').replace(/[^\d+]/g, '');
+
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    const setHref = (id, url) => {
+      const el = document.getElementById(id);
+      if (el && url) el.setAttribute('href', url);
+    };
+
+    setTxt('headerPhoneText', s.phone);
+    setHref('headerPhonePill', telHref);
+    setTxt('ctaPhoneText', s.phone);
+    setHref('ctaPhoneBtn', telHref);
+
+    setTxt('contactAddressFull', s.address);
+    setTxt('contactLandmark', s.landmark);
+    setTxt('contactWorkHours', s.workHours);
+
+    setTxt('contactPhoneText', s.phone);
+    setHref('contactPhoneLink', telHref);
+
+    setTxt('contactTelegramText', s.telegram);
+    setHref('contactTelegramLink', s.telegramUrl);
+
+    setTxt('contactInstagramText', s.instagram);
+    setHref('contactInstagramLink', s.instagramUrl);
+
+    setHref('contactMapLink', s.mapUrl);
+
+    setHref('footerPhoneIconLink', telHref);
+    setHref('footerTelegramLink', s.telegramUrl);
+    setHref('footerInstagramLink', s.instagramUrl);
+    setTxt('footerAddressStrip', `📍 ${s.address} · ${s.workHours}`);
+    setTxt('footerPhonePillLink', `📞 ${s.phone}`);
+    setHref('footerPhonePillLink', telHref);
+    setTxt('footerTelegramPillLink', `✈️ ${s.telegram}`);
+    setHref('footerTelegramPillLink', s.telegramUrl);
+    setTxt('footerInstagramPillLink', `📸 ${s.instagram}`);
+    setHref('footerInstagramPillLink', s.instagramUrl);
+  }
+
+  function populateAdminSettingsForm() {
+    const s = siteSettings;
+    const map = {
+      setPhone: s.phone,
+      setTelegram: s.telegram,
+      setInstagram: s.instagram,
+      setAddress: s.address,
+      setLandmark: s.landmark,
+      setWorkHours: s.workHours,
+      setMapUrl: s.mapUrl
+    };
+    for (const [id, val] of Object.entries(map)) {
+      const el = document.getElementById(id);
+      if (el) el.value = val || '';
+    }
+  }
+
+  async function fetchSiteSettings() {
+    if (apiOnline) {
+      try {
+        const res = await fetch('./api/settings');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.settings) {
+            siteSettings = { ...siteSettings, ...data.settings };
+          }
+        }
+      } catch {}
+    } else {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) siteSettings = { ...siteSettings, ...JSON.parse(raw) };
+      } catch {}
+    }
+    renderSiteSettings();
+  }
+
+  async function handleSaveSettings(event) {
+    event.preventDefault();
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') return;
+    const payload = {
+      phone: document.getElementById('setPhone').value.trim(),
+      telegram: document.getElementById('setTelegram').value.trim(),
+      instagram: document.getElementById('setInstagram').value.trim(),
+      address: document.getElementById('setAddress').value.trim(),
+      landmark: document.getElementById('setLandmark').value.trim(),
+      workHours: document.getElementById('setWorkHours').value.trim(),
+      mapUrl: document.getElementById('setMapUrl').value.trim()
+    };
+
+    if (apiOnline) {
+      const res = await fetch('./api/admin/settings', {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.message || 'Sozlamalarni saqlashda xatolik.', true);
+        return;
+      }
+      siteSettings = { ...siteSettings, ...data.settings };
+      renderSiteSettings();
+      await fetchAdminData();
+      showToast(data.message, false);
+      return;
+    }
+
+    siteSettings = normalizeClientSettings(payload);
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(siteSettings));
+    } catch {}
+    recordLocalSecEvent('ADMIN_SETTINGS_UPDATED', currentUser.login, `Aloqa va manzil yangilandi: ${siteSettings.phone}`);
+    renderSiteSettings();
+    await fetchAdminData();
+    showToast('Sayt bog‘lanish ma’lumotlari va manzil yangilandi!', false);
   }
 
   async function handleCreateUser(event) {
@@ -2147,6 +2320,7 @@
     document.getElementById('telegramForm')?.addEventListener('submit', handleTelegramSubmit);
     document.getElementById('customerRequestForm')?.addEventListener('submit', handleCustomerRequestSubmit);
     document.getElementById('createUserForm')?.addEventListener('submit', handleCreateUser);
+    document.getElementById('adminSettingsForm')?.addEventListener('submit', handleSaveSettings);
     document.getElementById('estimateForm')?.addEventListener('submit', submitNewEstimate);
     document.getElementById('receptionForm')?.addEventListener('submit', registerOrder);
 
@@ -2178,6 +2352,7 @@
     bindEvents();
     configureAdminRouteUI();
     await detectBackend();
+    await fetchSiteSettings();
     const restored = await restoreSession();
     if (restored && (!IS_ADMIN_ROUTE || currentUser.role === 'SUPERADMIN')) {
       activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';

@@ -48,7 +48,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
           </svg>
-          <span>+998 90 123 45 67</span>
+          <span id="headerPhoneText">+998 90 123 45 67</span>
         </a>
 
         <button type="button" class="nav-btn nav-btn-brand" id="openAuthModalBtn" data-action="open-auth-modal">
@@ -348,8 +348,78 @@
         </div>
       </section>
 
-      <!-- 5. MUAMMO BORMI? DARK CTA BANNER -->
-      <section id="aloqa" class="tf-cta-banner landing-section">
+      <!-- 5. BOG'LANISH VA MANZIL: MALIKA BOZOR A39-DO'KON (DYNAMIC SUPERADMIN MANAGED) -->
+      <section id="aloqa" class="tf-contact-showcase landing-section">
+        <div class="tf-contact-left">
+          <span class="tf-kicker">📍 BIZNING MANZIL VA TEZKOR ALOQA</span>
+          <h2 class="jakarta tf-contact-heading">
+            Malika bozor, <span class="tf-accent">A39-do‘kon</span>
+          </h2>
+          <p class="tf-contact-lead" id="contactAddressFull">
+            Toshkent sh., Malika bozor (Fleshka savdo majmuasi), A39-do‘kon
+          </p>
+
+          <div class="tf-location-meta">
+            <span class="tf-loc-chip">🏬 <span id="contactLandmark">A-blok, 1-qavat, A39-do‘kon</span></span>
+            <span class="tf-loc-chip">🕒 <span id="contactWorkHours">Har kuni: 09:00 – 20:00</span></span>
+          </div>
+
+          <div class="tf-contact-cards">
+            <a href="tel:+998901234567" class="tf-contact-card tf-cc-phone" id="contactPhoneLink">
+              <div class="tf-cc-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+              </div>
+              <div class="tf-cc-body">
+                <span class="tf-cc-label">Telefon raqam</span>
+                <strong class="mono" id="contactPhoneText">+998 90 123 45 67</strong>
+              </div>
+              <span class="tf-cc-arrow">Qo‘ng‘iroq →</span>
+            </a>
+
+            <a href="https://t.me/techfix_malika" target="_blank" rel="noopener noreferrer" class="tf-contact-card tf-cc-tg" id="contactTelegramLink">
+              <div class="tf-cc-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.5L2.7 10.8c-1.2.5-1.2 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L22.7 5c.3-1.2-.5-1.8-1.2-1.5z"/></svg>
+              </div>
+              <div class="tf-cc-body">
+                <span class="tf-cc-label">Telegram aloqa</span>
+                <strong class="mono" id="contactTelegramText">@techfix_malika</strong>
+              </div>
+              <span class="tf-cc-arrow">Yozish →</span>
+            </a>
+
+            <a href="https://instagram.com/techfix.a39" target="_blank" rel="noopener noreferrer" class="tf-contact-card tf-cc-ig" id="contactInstagramLink">
+              <div class="tf-cc-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+              </div>
+              <div class="tf-cc-body">
+                <span class="tf-cc-label">Instagram sahifa</span>
+                <strong class="mono" id="contactInstagramText">@techfix.a39</strong>
+              </div>
+              <span class="tf-cc-arrow">Ko‘rish →</span>
+            </a>
+          </div>
+
+          <div class="tf-map-btn-row">
+            <a href="https://maps.google.com/?q=Malika+bozor+Tashkent" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="contactMapLink">
+              🗺️ Xaritada yo‘nalishni ochish →
+            </a>
+          </div>
+        </div>
+
+        <div class="tf-contact-right">
+          <div class="tf-storefront-frame">
+            <img
+              src="./assets/store-malika-a39.svg"
+              alt="TechFix Servis Markazi — Malika bozor A39-do‘kon ko‘rinishi"
+              class="tf-storefront-img"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MUAMMO BORMI? DARK CTA BANNER -->
+      <section class="tf-cta-banner landing-section">
         <div class="tf-cta-left">
           <div class="tf-cta-clock" aria-hidden="true">
             <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
@@ -362,15 +432,15 @@
           </div>
           <div>
             <h2 class="jakarta">Muammo bormi?</h2>
-            <p>Hozir biz bilan bog‘laning!</p>
+            <p>Hozir biz bilan bog‘laning yoki A39-do‘konimizga tashrif buyuring!</p>
           </div>
         </div>
 
-        <a href="tel:+998901234567" class="tf-cta-phone-btn">
+        <a href="tel:+998901234567" class="tf-cta-phone-btn" id="ctaPhoneBtn">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="#0D63E5" aria-hidden="true">
             <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
           </svg>
-          <span>+998 90 123 45 67</span>
+          <span id="ctaPhoneText">+998 90 123 45 67</span>
         </a>
 
         <div class="tf-cta-art" aria-hidden="true">
@@ -512,6 +582,48 @@
                 <input type="text" id="newUserPhone" class="form-control mono" placeholder="+998 90 555 44 33" maxlength="25" />
               </div>
               <button type="submit" class="btn btn-primary">+ Hisobni yaratish</button>
+            </form>
+          </div>
+
+          <div class="card dash-full">
+            <div class="card-title jakarta">
+              <span>🌐 Sayt Bog‘lanish va Manzil Sozlamalari (Telegram · Instagram · Telefon · Do‘kon)</span>
+              <span class="status-pill st-IN_PROGRESS">Jonli Neon Postgres</span>
+            </div>
+            <form id="adminSettingsForm" autocomplete="off">
+              <div class="form-grid">
+                <div>
+                  <label class="form-label" for="setPhone">📞 Telefon raqam</label>
+                  <input type="text" id="setPhone" class="form-control mono" placeholder="+998 90 123 45 67" maxlength="32" required />
+                </div>
+                <div>
+                  <label class="form-label" for="setTelegram">✈️ Telegram (@username yoki ssilka)</label>
+                  <input type="text" id="setTelegram" class="form-control mono" placeholder="@techfix_malika" maxlength="90" required />
+                </div>
+                <div>
+                  <label class="form-label" for="setInstagram">📸 Instagram (@username yoki ssilka)</label>
+                  <input type="text" id="setInstagram" class="form-control mono" placeholder="@techfix.a39" maxlength="90" required />
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label class="form-label" for="setAddress">📍 Do‘kon rasmiy manzili</label>
+                  <input type="text" id="setAddress" class="form-control" placeholder="Toshkent sh., Malika bozor, A39-do‘kon" maxlength="140" required />
+                </div>
+                <div>
+                  <label class="form-label" for="setLandmark">🏬 Mo‘ljal (Blok / Do‘kon)</label>
+                  <input type="text" id="setLandmark" class="form-control" placeholder="A-blok, 1-qavat, A39-do‘kon" maxlength="100" />
+                </div>
+                <div>
+                  <label class="form-label" for="setWorkHours">🕒 Ish vaqti</label>
+                  <input type="text" id="setWorkHours" class="form-control" placeholder="Har kuni: 09:00 – 20:00" maxlength="80" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="form-label" for="setMapUrl">🗺️ Google / Yandex Xarita havolasi</label>
+                <input type="url" id="setMapUrl" class="form-control mono" placeholder="https://maps.google.com/?q=Malika+bozor+Tashkent" maxlength="220" />
+              </div>
+              <button type="submit" class="btn btn-primary">💾 Aloqa va manzilni saytda yangilash</button>
             </form>
           </div>
 
@@ -707,18 +819,24 @@
         </nav>
 
         <div class="tf-socials" aria-label="Ijtimoiy tarmoqlar">
-          <a href="#aloqa" aria-label="Telegram" title="Telegram">
+          <a href="tel:+998901234567" id="footerPhoneIconLink" aria-label="Telefon" title="Qo‘ng‘iroq qilish">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+          </a>
+          <a href="https://t.me/techfix_malika" target="_blank" rel="noopener noreferrer" id="footerTelegramLink" aria-label="Telegram" title="Telegram">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.5L2.7 10.8c-1.2.5-1.2 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L22.7 5c.3-1.2-.5-1.8-1.2-1.5z"/></svg>
           </a>
-          <a href="#aloqa" aria-label="Instagram" title="Instagram">
+          <a href="https://instagram.com/techfix.a39" target="_blank" rel="noopener noreferrer" id="footerInstagramLink" aria-label="Instagram" title="Instagram">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
           </a>
-          <a href="#aloqa" aria-label="YouTube" title="YouTube">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M23 12s0-3.6-.46-5.3a2.78 2.78 0 0 0-1.95-1.96C18.88 4.28 12 4.28 12 4.28s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.7C1 8.4 1 12 1 12s0 3.6.46 5.3a2.78 2.78 0 0 0 1.95 1.96c1.71.46 8.59.46 8.59.46s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96C23 15.6 23 12 23 12zM9.75 15.27V8.73L15.5 12l-5.75 3.27z"/></svg>
-          </a>
-          <a href="#aloqa" aria-label="Facebook" title="Facebook">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73z"/></svg>
-          </a>
+        </div>
+      </div>
+
+      <div class="tf-footer-contact-strip">
+        <span id="footerAddressStrip">📍 Toshkent sh., Malika bozor (Fleshka savdo majmuasi), A39-do‘kon</span>
+        <div class="tf-footer-contact-pills">
+          <a href="tel:+998901234567" id="footerPhonePillLink" class="mono">📞 +998 90 123 45 67</a>
+          <a href="https://t.me/techfix_malika" target="_blank" rel="noopener noreferrer" id="footerTelegramPillLink" class="mono">✈️ @techfix_malika</a>
+          <a href="https://instagram.com/techfix.a39" target="_blank" rel="noopener noreferrer" id="footerInstagramPillLink" class="mono">📸 @techfix.a39</a>
         </div>
       </div>
 

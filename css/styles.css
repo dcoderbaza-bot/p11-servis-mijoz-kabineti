@@ -1796,7 +1796,196 @@ body.admin-route .tf-auth-close {
   object-fit: cover;
 }
 
-/* 5. MUAMMO BORMI? DARK CTA BANNER */
+/* 5. BOG'LANISH VA MALIKA BOZOR A39-DO'KON SHOWCASE */
+.tf-contact-showcase {
+  margin-top: 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 30px;
+  box-shadow: var(--shadow-md);
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 30px;
+}
+
+.tf-contact-heading {
+  font-size: clamp(26px, 2.8vw, 35px);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.tf-contact-lead {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.tf-location-meta {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tf-loc-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.4px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tf-contact-cards {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.tf-contact-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.tf-contact-card:hover {
+  transform: translateX(4px);
+  background: var(--surface);
+  border-color: var(--brand);
+  box-shadow: 0 12px 26px -12px rgba(13, 99, 229, 0.25);
+}
+
+.tf-cc-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.tf-cc-phone .tf-cc-icon {
+  background: linear-gradient(135deg, #0d63e5 0%, #094bb5 100%);
+}
+
+.tf-cc-tg .tf-cc-icon {
+  background: linear-gradient(135deg, #2aabee 0%, #1d8cd8 100%);
+}
+
+.tf-cc-ig .tf-cc-icon {
+  background: linear-gradient(135deg, #f43f5e 0%, #d946ef 55%, #f59e0b 100%);
+}
+
+.tf-cc-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.tf-cc-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tf-cc-body strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tf-cc-arrow {
+  font-size: 12.2px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tf-map-btn-row {
+  margin-top: 16px;
+}
+
+.tf-storefront-frame {
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 22px 46px -14px rgba(5, 19, 43, 0.34);
+  line-height: 0;
+}
+
+.tf-storefront-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.tf-footer-contact-strip {
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.tf-footer-contact-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tf-footer-contact-pills a {
+  color: #e2e8f0;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.2px;
+  font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.tf-footer-contact-pills a:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+@media (max-width: 960px) {
+  .tf-contact-showcase {
+    grid-template-columns: 1fr;
+    padding: 22px 18px;
+  }
+}
+
+/* 6. MUAMMO BORMI? DARK CTA BANNER */
 .tf-cta-banner {
   margin-top: 44px;
   background: radial-gradient(circle at 78% 50%, #0d3a82 0%, #061b42 52%, #031026 100%);

@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const { getInitialOrders } = require('../../data/seedOrders');
+const { getInitialOrders, getDefaultSettings } = require('../../data/seedOrders');
 const SecurityPolicy = require('../security/securityPolicy');
 
 function createPostgresStore({ connectionString, sqlClient } = {}) {
@@ -48,6 +48,13 @@ function createPostgresStore({ connectionString, sqlClient } = {}) {
           type TEXT NOT NULL,
           actor TEXT NOT NULL,
           detail TEXT NOT NULL
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS p11_settings (
+          key TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
 
@@ -179,6 +186,36 @@ function createPostgresStore({ connectionString, sqlClient } = {}) {
     }));
   }
 
+  async function loadSettings() {
+    await ensureInitialized();
+    const sql = getSql();
+    const rows = await sql`SELECT data FROM p11_settings WHERE key = 'site_contact' LIMIT 1`;
+    if (!rows.length) {
+      const defaults = getDefaultSettings();
+      await sql`
+        INSERT INTO p11_settings (key, data, updated_at)
+        VALUES ('site_contact', ${JSON.stringify(defaults)}::jsonb, NOW())
+        ON CONFLICT (key) DO NOTHING
+      `;
+      return defaults;
+    }
+    const raw = typeof rows[0].data === 'string' ? JSON.parse(rows[0].data) : rows[0].data;
+    return { ...getDefaultSettings(), ...raw };
+  }
+
+  async function saveSettings(settings) {
+    await ensureInitialized();
+    const sql = getSql();
+    const merged = { ...getDefaultSettings(), ...settings };
+    await sql`
+      INSERT INTO p11_settings (key, data, updated_at)
+      VALUES ('site_contact', ${JSON.stringify(merged)}::jsonb, NOW())
+      ON CONFLICT (key) DO UPDATE
+      SET data = EXCLUDED.data, updated_at = NOW()
+    `;
+    return merged;
+  }
+
   return {
     mode: 'neon-postgres',
     ensureInitialized,
@@ -186,6 +223,8 @@ function createPostgresStore({ connectionString, sqlClient } = {}) {
     saveOrders,
     loadUsers,
     saveUsers,
+    loadSettings,
+    saveSettings,
     resetOrders,
     appendSecurityEvent,
     loadSecurityEvents
