@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node backend/server.js",
     "test": "node --test tests",
+    "test:load": "node scripts/load-test.js --users=600",
     "lint:check": "node scripts/check-syntax.js",
     "build:release": "node scripts/build-release.js"
   },

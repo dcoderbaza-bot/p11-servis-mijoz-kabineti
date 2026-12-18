@@ -1,0 +1,40 @@
+name: P11 Yuklama Testi (600 Foydalanuvchi)
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Bir vaqtdagi virtual foydalanuvchilar soni"
+        required: true
+        default: "600"
+  push:
+    branches: [ main ]
+    paths:
+      - "scripts/load-test.js"
+      - ".github/workflows/load-test-600.yml"
+
+jobs:
+  load-test:
+    name: Load Test (${{ github.event.inputs.users || '600' }} Virtual Users)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Repozitoriyni yuklab olish
+        uses: actions/checkout@v4
+
+      - name: 2. Node.js 20 muhitini sozlash
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 3. Bog‘liqliklarni o‘rnatish (npm ci)
+        run: npm ci
+
+      - name: 4. 600 foydalanuvchilik yuklama testini o‘tkazish
+        run: node scripts/load-test.js --users=${{ github.event.inputs.users || '600' }}
+
+      - name: 5. Yuklama hisobotini artifact sifatida saqlash
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p11-load-test-600-report
+          path: load-test-report.json

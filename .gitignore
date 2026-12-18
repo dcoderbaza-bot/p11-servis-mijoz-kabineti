@@ -6,3 +6,4 @@ data/runtime-db.json
 .DS_Store
 topshiriqlar/
 _tmp*
+load-test-report.json

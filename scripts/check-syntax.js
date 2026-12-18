@@ -16,7 +16,8 @@ const filesToCheck = [
   'js/prototype.js',
   'tests/estimatePolicy.test.js',
   'tests/api.test.js',
-  'tests/security.test.js'
+  'tests/security.test.js',
+  'scripts/load-test.js'
 ];
 
 for (const rel of filesToCheck) {
