@@ -7,330 +7,638 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';"
   />
-  <title>TechFix P11 — Servis Kabineti va Analitika</title>
+  <title>TechFix P11 — Telefon va Noutbuk Ta’mirlash Servisi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- TOP NAVBAR -->
+  <!-- ==================== TOP HEADER (TECHFIX DESIGN) ==================== -->
   <header class="navbar">
     <div class="navbar-inner">
-      <div class="logo-group">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <a href="#bosh-sahifa" class="logo-group" data-action="nav-link" data-target="bosh-sahifa">
+        <div class="tf-logo-icon" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 44 44" fill="none">
+            <rect x="11" y="4" width="21" height="34" rx="4.5" stroke="#0D63E5" stroke-width="3" fill="#EEF5FF" />
+            <line x1="18.5" y1="8.5" x2="24.5" y2="8.5" stroke="#0D63E5" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M9.5 34.5L23.5 20.5" stroke="#0D63E5" stroke-width="4.5" stroke-linecap="round" />
+            <path d="M28.8 12.2a5.8 5.8 0 0 0-7.4 7.4L9.2 31.8a2.7 2.7 0 0 0 3.8 3.8l12.2-12.2a5.8 5.8 0 0 0 7.4-7.4l-3.1 3.1-2.7-.7-.7-2.7 2.7-3.5z" fill="#0D63E5" />
+          </svg>
         </div>
-        <div>
+        <div class="tf-brand-copy">
           <div class="nav-title jakarta">
             TechFix
-            <span class="code-chip">P11 · v1.3</span>
           </div>
+          <div class="tf-brand-sub">Ta’mirlash. Ishonch. Sifat.</div>
         </div>
-      </div>
+      </a>
 
-      <div class="nav-controls">
-        <span class="engine-badge" id="engineBadge">● Tekshirilmoqda</span>
-        <button type="button" class="nav-btn" data-action="open-security">🛡️ Xavfsizlik</button>
-        <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (12/12)</button>
-        <a class="nav-btn" href="./prototype.html">📐 Prototip</a>
-        <a class="nav-btn" id="adminPortalNavLink" href="./" hidden>🏠 Asosiy kabinet</a>
-        <button type="button" class="nav-btn theme-toggle" id="themeToggleBtn" data-action="toggle-theme" title="Kun / Tun">🌙</button>
-        <div class="user-session-pill" id="sessionUserBar" hidden>
-          <span class="session-name" id="sessionUserLabel"></span>
-          <button type="button" class="logout-btn" data-action="logout">Chiqish</button>
+      <nav class="tf-nav-links" id="primaryNavLinks" aria-label="Asosiy navigatsiya">
+        <a href="#bosh-sahifa" class="tf-nav-pill active" data-action="nav-link" data-target="bosh-sahifa">Bosh sahifa</a>
+        <a href="#xizmatlar" class="tf-nav-pill" data-action="nav-link" data-target="xizmatlar">Xizmatlar</a>
+        <a href="#narxlar" class="tf-nav-pill" data-action="nav-link" data-target="narxlar">Narxlar</a>
+        <a href="#biz-haqimizda" class="tf-nav-pill" data-action="nav-link" data-target="biz-haqimizda">Biz haqimizda</a>
+        <a href="#aloqa" class="tf-nav-pill" data-action="nav-link" data-target="aloqa">Aloqa</a>
+      </nav>
+
+      <div class="tf-header-cta">
+        <a href="tel:+998901234567" class="tf-phone-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+          </svg>
+          <span>+998 90 123 45 67</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- SYSTEM UTILITY & CABINET CONTROLS BAR (ALL P11 FUNCTIONS PRESERVED) -->
+    <div class="tf-utility-bar">
+      <div class="tf-utility-inner">
+        <div class="tf-util-left">
+          <span class="code-chip">TechFix P11 · v1.3</span>
+          <span class="engine-badge" id="engineBadge">● Tekshirilmoqda</span>
+          <button type="button" class="nav-btn nav-btn-brand" data-action="go-cabinet">🔐 Shaxsiy kabinet</button>
+          <a class="nav-btn" id="adminPortalNavLink" href="./" hidden>🏠 Asosiy kabinet</a>
+        </div>
+        <div class="nav-controls">
+          <button type="button" class="nav-btn" data-action="open-security">🛡️ Xavfsizlik</button>
+          <button type="button" class="nav-btn" data-action="open-tests">🧪 Testlar (12/12)</button>
+          <a class="nav-btn" href="./prototype.html">📐 Prototip</a>
+          <button type="button" class="nav-btn theme-toggle" id="themeToggleBtn" data-action="toggle-theme" title="Kun / Tun">🌙</button>
+          <div class="user-session-pill" id="sessionUserBar" hidden>
+            <span class="session-name" id="sessionUserLabel"></span>
+            <button type="button" class="logout-btn" data-action="logout">Chiqish</button>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
   <main class="main-wrap">
-    <div id="toastBanner" class="toast-banner" role="alert">
-      <span id="toastText"></span>
-      <button type="button" class="toast-close" data-action="close-toast">✕</button>
-    </div>
-
-    <!-- ==================== AUTHENTICATION GATE ==================== -->
-    <section id="authView" class="auth-shell">
-      <div class="auth-card">
-        <div class="auth-head">
-          <span class="sec-pill" id="authHeadPill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
-          <h1 class="jakarta auth-title" id="authTitle">Tizimga kirish</h1>
-          <p class="auth-sub" id="authSub">Mijoz, Usta va SuperAdmin hisoblari 3-rolli RBAC bilan himoyalangan</p>
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section id="bosh-sahifa" class="tf-hero landing-section">
+      <div class="tf-hero-copy">
+        <h1 class="tf-hero-title jakarta">
+          Telefon va<br />
+          Noutbuk <span class="tf-accent">Ta’mirlash</span><br />
+          Servisi
+        </h1>
+        <p class="tf-hero-sub">
+          Tez, sifatli va ishonchli xizmat.<br />
+          Texnikangiz yana yangi kabi ishlaydi!
+        </p>
+        <div class="tf-hero-actions">
+          <button type="button" class="tf-btn-cta" data-action="go-cabinet">
+            <span>Xizmatlardan foydalanish</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <a href="#biz-haqimizda" class="tf-btn-video" data-action="nav-link" data-target="biz-haqimizda">
+            <span class="tf-play-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </span>
+            <span>Biz haqimizda</span>
+          </a>
         </div>
+      </div>
 
-        <div class="auth-role-switch" id="authRoleSwitch" role="tablist">
-          <button type="button" class="auth-role-btn active" data-action="auth-tab" data-auth-role="MIJOZ">
-            👤 Mijoz
-          </button>
-          <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="USTA">
-            🔧 Usta
-          </button>
-          <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="SUPERADMIN">
-            👑 SuperAdmin
-          </button>
-        </div>
-
-        <form id="loginForm" class="auth-form" autocomplete="off">
-          <div class="field">
-            <label class="form-label" for="loginInput">Login</label>
-            <input type="text" id="loginInput" class="form-control mono" placeholder="Mijoz logini" maxlength="40" required />
-          </div>
-
-          <div class="field">
-            <label class="form-label" for="passwordInput">Parol</label>
-            <div class="pass-wrap">
-              <input type="password" id="passwordInput" class="form-control mono" placeholder="••••••••" maxlength="64" required />
-              <button type="button" class="pass-toggle" id="passToggleBtn" data-action="toggle-pass" title="Parolni ko‘rsatish">👁</button>
-            </div>
-          </div>
-
-          <div id="authErrorBox" class="auth-error" hidden></div>
-
-          <button type="submit" class="btn btn-primary btn-block">Kirish →</button>
-        </form>
-
-        <p class="auth-foot-note" id="authFootNote">🔒 Kirish ma’lumotlari servis ma’muriyati tomonidan beriladi.</p>
+      <div class="tf-hero-visual">
+        <img
+          src="./assets/hero-devices.png"
+          alt="Telefon va noutbuk ta’mirlash servisi"
+          class="tf-hero-img"
+        />
       </div>
     </section>
 
-    <!-- ==================== AUTHENTICATED WORKSPACE ==================== -->
-    <section id="workspaceView" hidden>
-      <!-- STAFF & SUPERADMIN NAVIGATION -->
-      <div class="workspace-bar" id="staffNavBar" hidden>
-        <nav class="seg-tabs">
-          <button type="button" class="seg-tab" id="adminNavTab" data-action="switch-tab" data-tab="admin" hidden>👑 SuperAdmin</button>
-          <button type="button" class="seg-tab active" data-action="switch-tab" data-tab="dashboard">📊 Dashboard</button>
-          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="orders">📦 Buyurtmalar <span class="tab-count" id="staffOrderCount">0</span></button>
-          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="technician">🔧 Diagnostika va Smeta</button>
-          <button type="button" class="seg-tab" data-action="switch-tab" data-tab="reception">➕ Yangi qabul</button>
-        </nav>
-        <button type="button" class="btn btn-secondary btn-sm" data-action="reset-demo">↺ Demo tiklash</button>
+    <!-- ==================== 2. BIZNING XIZMATLARIMIZ ==================== -->
+    <section id="xizmatlar" class="tf-services-wrap landing-section">
+      <div class="tf-section-line-head">
+        <span class="tf-line"></span>
+        <h2 class="jakarta">Bizning xizmatlarimiz</h2>
+        <span class="tf-line"></span>
       </div>
 
-      <!-- 0. SUPERADMIN CONTROL CENTER (SUPERADMIN ONLY) -->
-      <section id="tab-admin" class="tab-panel">
-        <div class="kpi-grid" id="adminKpis"></div>
+      <div class="tf-services-grid">
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <rect x="13" y="5" width="22" height="38" rx="4" stroke="#0D63E5" stroke-width="2.8" fill="#DCEBFF"/>
+              <rect x="16" y="10" width="16" height="27" rx="1.5" fill="#EAF3FF"/>
+              <line x1="21" y1="7.5" x2="27" y2="7.5" stroke="#0D63E5" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="24" cy="40" r="1.4" fill="#0D63E5"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">Ekran almashtirish<br />(telefon)</div>
+        </button>
 
-        <div class="dash-bento">
-          <div class="card">
-            <div class="card-title jakarta">
-              <span>👥 Foydalanuvchilar boshqaruvi (RBAC)</span>
-              <span class="status-pill role-SUPERADMIN">Faqat SuperAdmin</span>
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <rect x="19" y="5" width="10" height="4" rx="1.5" fill="#0D63E5"/>
+              <rect x="13" y="9" width="22" height="34" rx="4" stroke="#0D63E5" stroke-width="2.8" fill="#EAF3FF"/>
+              <path d="M25.5 16L19.5 25.5H24.5L22.5 34L28.5 24.5H23.5L25.5 16Z" fill="#0D63E5"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">Batareya almashtirish</div>
+        </button>
+
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <path d="M24 7C24 7 11 22.2 11 30.5C11 37.68 16.82 43.5 24 43.5C31.18 43.5 37 37.68 37 30.5C37 22.2 24 7 24 7Z" stroke="#0D63E5" stroke-width="2.8" fill="#DCEBFF"/>
+              <path d="M17.5 31.5C17.5 35.2 20.3 38 24 38" stroke="#0D63E5" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">Suvdan chiqqan<br />telefonni tiklash</div>
+        </button>
+
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="44" height="42" viewBox="0 0 52 48" fill="none">
+              <rect x="9" y="10" width="34" height="23" rx="3" stroke="#0D63E5" stroke-width="2.8" fill="#DCEBFF"/>
+              <path d="M4 35.5H48L45 39.5H7L4 35.5Z" fill="#0D63E5"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">Noutbuk ta’mirlash</div>
+        </button>
+
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <rect x="11" y="7" width="26" height="34" rx="4" fill="#0D63E5"/>
+              <rect x="14.5" y="13" width="19" height="12" rx="2" fill="#FFFFFF"/>
+              <text x="24" y="21.8" text-anchor="middle" fill="#0D63E5" font-size="8.2" font-weight="800" font-family="Inter, sans-serif">SSD</text>
+              <circle cx="17" cy="34" r="1.6" fill="#FFFFFF"/>
+              <circle cx="24" cy="34" r="1.6" fill="#FFFFFF"/>
+              <circle cx="31" cy="34" r="1.6" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">SSD / HDD<br />almashtirish</div>
+        </button>
+
+        <button type="button" class="tf-service-card" data-action="go-cabinet">
+          <div class="tf-service-icon" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+              <path d="M20.6 6.5h6.8l1 4.2a13.6 13.6 0 0 1 3.3 1.9l4.1-1.3 3.4 5.9-3.1 2.9a13.8 13.8 0 0 1 0 3.8l3.1 2.9-3.4 5.9-4.1-1.3a13.6 13.6 0 0 1-3.3 1.9l-1 4.2h-6.8l-1-4.2a13.6 13.6 0 0 1-3.3-1.9l-4.1 1.3-3.4-5.9 3.1-2.9a13.8 13.8 0 0 1 0-3.8l-3.1-2.9 3.4-5.9 4.1 1.3a13.6 13.6 0 0 1 3.3-1.9l1-4.2z" fill="#0D63E5"/>
+              <circle cx="24" cy="22" r="5.8" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div class="tf-service-title">Dasturiy xizmatlar<br />(OS o‘rnatish)</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. NEGA AYNAN BIZ? ==================== -->
+    <section id="biz-haqimizda" class="tf-why-section landing-section">
+      <div class="tf-why-left">
+        <h2 class="tf-why-heading jakarta">Nega aynan <span class="tf-accent">biz?</span></h2>
+
+        <div class="tf-why-grid">
+          <div class="tf-why-item">
+            <div class="tf-why-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D63E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
-            <div style="overflow-x:auto;">
-              <table class="action-table">
-                <thead>
-                  <tr><th>Login</th><th>F.I.Sh.</th><th>Rol</th><th>Holat</th><th></th></tr>
-                </thead>
-                <tbody id="adminUsersTable"></tbody>
-              </table>
-            </div>
+            <h3 class="jakarta">Tez xizmat</h3>
+            <p>Ko‘p hollarda bir necha soatda</p>
           </div>
 
+          <div class="tf-why-item">
+            <div class="tf-why-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D63E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <h3 class="jakarta">Kafolat</h3>
+            <p>Bajargan ishimizga kafolat beramiz</p>
+          </div>
+
+          <div class="tf-why-item">
+            <div class="tf-why-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D63E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+            </div>
+            <h3 class="jakarta">Professional ustalar</h3>
+            <p>Tajribali mutaxassislar</p>
+          </div>
+
+          <div class="tf-why-item">
+            <div class="tf-why-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D63E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            </div>
+            <h3 class="jakarta">Qulay narxlar</h3>
+            <p>Siz uchun eng maqbul narx</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tf-why-right">
+        <div class="tf-why-photo-card">
+          <img
+            src="./assets/why-repair.png"
+            alt="Professional usta telefonni ta’mirlamoqda — Sifat bizning ustuvor vazifamiz"
+            class="tf-why-photo"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ONLAYN SERVIS KABINETI VA NARXLAR (ALL P11 FUNCTIONS) ==================== -->
+    <section id="narxlar" class="tf-cabinet-section">
+      <div id="kabinet" class="tf-cabinet-header landing-section">
+        <div>
+          <span class="tf-kicker">ONLAYN SERVIS BOSHQARUVI · SMETA TASDIG‘I</span>
+          <h2 class="jakarta tf-cabinet-title">Shaffof Narxlar va <span class="tf-accent">Mijoz Kabineti</span></h2>
+          <p class="tf-cabinet-sub">Buyurtma holatini kuzating, smetani onlayn tasdiqlang yoki rad eting — mijoz ruxsatisiz qo‘shimcha haq olinmaydi.</p>
+        </div>
+        <div class="tf-price-pills">
+          <span class="tf-price-tag">🔬 Diagnostika: <strong>Bepul</strong></span>
+          <span class="tf-price-tag">🔋 Batareya: <strong>220 000 so‘mdan</strong></span>
+          <span class="tf-price-tag">📱 Ekran: <strong>450 000 so‘mdan</strong></span>
+          <span class="tf-price-tag">💻 SSD / OS: <strong>180 000 so‘mdan</strong></span>
+        </div>
+      </div>
+
+      <div id="toastBanner" class="toast-banner" role="alert">
+        <span id="toastText"></span>
+        <button type="button" class="toast-close" data-action="close-toast">✕</button>
+      </div>
+
+      <!-- AUTHENTICATION GATE -->
+      <section id="authView" class="auth-shell">
+        <div class="auth-card">
+          <div class="auth-head">
+            <span class="sec-pill" id="authHeadPill">🔒 RBAC · Salted SHA-256 · IDOR Himoyasi</span>
+            <h2 class="jakarta auth-title" id="authTitle">Shaxsiy kabinetga kirish</h2>
+            <p class="auth-sub" id="authSub">Mijoz, Usta va SuperAdmin hisoblari 3-rolli RBAC bilan himoyalangan</p>
+          </div>
+
+          <div class="auth-role-switch" id="authRoleSwitch" role="tablist">
+            <button type="button" class="auth-role-btn active" data-action="auth-tab" data-auth-role="MIJOZ">
+              👤 Mijoz
+            </button>
+            <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="USTA">
+              🔧 Usta
+            </button>
+            <button type="button" class="auth-role-btn" data-action="auth-tab" data-auth-role="SUPERADMIN">
+              👑 SuperAdmin
+            </button>
+          </div>
+
+          <form id="loginForm" class="auth-form" autocomplete="off">
+            <div class="field">
+              <label class="form-label" for="loginInput">Login</label>
+              <input type="text" id="loginInput" class="form-control mono" placeholder="Mijoz logini" maxlength="40" required />
+            </div>
+
+            <div class="field">
+              <label class="form-label" for="passwordInput">Parol</label>
+              <div class="pass-wrap">
+                <input type="password" id="passwordInput" class="form-control mono" placeholder="••••••••" maxlength="64" required />
+                <button type="button" class="pass-toggle" id="passToggleBtn" data-action="toggle-pass" title="Parolni ko‘rsatish">👁</button>
+              </div>
+            </div>
+
+            <div id="authErrorBox" class="auth-error" hidden></div>
+
+            <button type="submit" class="btn btn-primary btn-block">Kirish →</button>
+          </form>
+
+          <p class="auth-foot-note" id="authFootNote">🔒 Kirish ma’lumotlari servis ma’muriyati tomonidan beriladi.</p>
+        </div>
+      </section>
+
+      <!-- AUTHENTICATED WORKSPACE -->
+      <section id="workspaceView" hidden>
+        <!-- STAFF & SUPERADMIN NAVIGATION -->
+        <div class="workspace-bar" id="staffNavBar" hidden>
+          <nav class="seg-tabs">
+            <button type="button" class="seg-tab" id="adminNavTab" data-action="switch-tab" data-tab="admin" hidden>👑 SuperAdmin</button>
+            <button type="button" class="seg-tab active" data-action="switch-tab" data-tab="dashboard">📊 Dashboard</button>
+            <button type="button" class="seg-tab" data-action="switch-tab" data-tab="orders">📦 Buyurtmalar <span class="tab-count" id="staffOrderCount">0</span></button>
+            <button type="button" class="seg-tab" data-action="switch-tab" data-tab="technician">🔧 Diagnostika va Smeta</button>
+            <button type="button" class="seg-tab" data-action="switch-tab" data-tab="reception">➕ Yangi qabul</button>
+          </nav>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="reset-demo">↺ Demo tiklash</button>
+        </div>
+
+        <!-- 0. SUPERADMIN CONTROL CENTER (SUPERADMIN ONLY) -->
+        <section id="tab-admin" class="tab-panel">
+          <div class="kpi-grid" id="adminKpis"></div>
+
+          <div class="dash-bento">
+            <div class="card">
+              <div class="card-title jakarta">
+                <span>👥 Foydalanuvchilar boshqaruvi (RBAC)</span>
+                <span class="status-pill role-SUPERADMIN">Faqat SuperAdmin</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="action-table">
+                  <thead>
+                    <tr><th>Login</th><th>F.I.Sh.</th><th>Rol</th><th>Holat</th><th></th></tr>
+                  </thead>
+                  <tbody id="adminUsersTable"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title jakarta">
+                <span>➕ Yangi hisob yaratish</span>
+                <span class="muted-sm mono">Salted SHA-256</span>
+              </div>
+              <form id="createUserForm" autocomplete="off">
+                <div class="form-grid">
+                  <div>
+                    <label class="form-label" for="newUserName">F.I.Sh.</label>
+                    <input type="text" id="newUserName" class="form-control" placeholder="Karimova Malika" maxlength="80" required />
+                  </div>
+                  <div>
+                    <label class="form-label" for="newUserRole">Rol</label>
+                    <select id="newUserRole" class="form-control">
+                      <option value="USTA">🔧 Usta (Xodim)</option>
+                      <option value="MIJOZ">👤 Mijoz</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label class="form-label" for="newUserLogin">Login</label>
+                    <input type="text" id="newUserLogin" class="form-control mono" placeholder="malika.usta" maxlength="32" required />
+                  </div>
+                  <div>
+                    <label class="form-label" for="newUserPass">Parol (≥ 6 belgi)</label>
+                    <input type="password" id="newUserPass" class="form-control mono" placeholder="••••••••" minlength="6" maxlength="64" required />
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="form-label" for="newUserPhone">Telefon</label>
+                  <input type="text" id="newUserPhone" class="form-control mono" placeholder="+998 90 555 44 33" maxlength="25" />
+                </div>
+                <button type="submit" class="btn btn-primary">+ Hisobni yaratish</button>
+              </form>
+            </div>
+
+            <div class="card dash-full">
+              <div class="card-title jakarta">
+                <span>🛡️ Jonli Kiberxavfsizlik Audit Jurnali</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="admin-unlock">🔓 Brute-Force qulflarini tozalash</button>
+                </div>
+              </div>
+              <div id="adminAuditList" class="history-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 1. ANALYTICS DASHBOARD (USTA) -->
+        <section id="tab-dashboard" class="tab-panel">
+          <div class="kpi-grid" id="dashboardKpis"></div>
+          <div class="dash-bento" id="dashboardWidgets"></div>
+        </section>
+
+        <!-- 2. ORDERS & SMETA CABINET (MIJOZ = DEFAULT, USTA = READ-ONLY QUEUE) -->
+        <section id="tab-orders" class="tab-panel">
+          <div class="kpi-grid" id="customerKpis" hidden></div>
+
+          <div class="layout-2col" id="ordersLayout">
+            <aside class="card sidebar-card" id="ordersSidebar">
+              <div class="card-title jakarta">
+                <span>Buyurtmalar</span>
+                <span class="mono muted-sm" id="orderCountLabel">0</span>
+              </div>
+              <input type="text" id="searchOrderInput" class="search-input" placeholder="🔍 ID, ism yoki model..." maxlength="60" />
+              <div class="filter-chips">
+                <button type="button" class="f-chip active" data-action="set-filter" data-filter="ALL">Barchasi</button>
+                <button type="button" class="f-chip" data-action="set-filter" data-filter="PENDING">Tasdiq</button>
+                <button type="button" class="f-chip" data-action="set-filter" data-filter="ACTIVE">Jarayon</button>
+              </div>
+              <div id="orderList" class="order-list"></div>
+            </aside>
+
+            <div id="customerOrderDetail"></div>
+          </div>
+        </section>
+
+        <!-- 3. USTA DIAGNOSTIC STUDIO (USTA ONLY) -->
+        <section id="tab-technician" class="tab-panel">
           <div class="card">
             <div class="card-title jakarta">
-              <span>➕ Yangi hisob yaratish</span>
-              <span class="muted-sm mono">Salted SHA-256</span>
+              <span>🔧 Diagnostika va smeta studiyasi</span>
+              <span class="status-pill st-REGISTERED">BR-P11 · 409 Himoya</span>
             </div>
-            <form id="createUserForm" autocomplete="off">
+
+            <div class="tech-top-bar">
+              <div class="tech-select-wrap">
+                <label class="form-label" for="techOrderSelect">Qurilma</label>
+                <select id="techOrderSelect" class="form-control"></select>
+              </div>
+              <div id="techOrderSummary" class="tech-summary-chip"></div>
+            </div>
+
+            <div class="compare-grid">
+              <form id="estimateForm" class="est-box">
+                <div>
+                  <div class="box-head">
+                    <strong class="jakarta">Yangi smeta (v1 / v2)</strong>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="fill-sample">⚡ Namuna</button>
+                  </div>
+                  <div class="field">
+                    <label class="form-label" for="estDiagNote">Diagnostika xulosasi</label>
+                    <input type="text" id="estDiagNote" class="form-control" placeholder="Aniqlangan nosozlik..." maxlength="220" required />
+                  </div>
+                  <div class="field">
+                    <label class="form-label" for="estDuration">Muddat (soat)</label>
+                    <input type="number" id="estDuration" class="form-control mono" placeholder="24" min="1" max="720" required />
+                  </div>
+                  <div class="form-grid">
+                    <div>
+                      <label class="form-label" for="estItem1Title">1-qism / xizmat</label>
+                      <input type="text" id="estItem1Title" class="form-control" placeholder="OLED ekran" maxlength="100" required />
+                    </div>
+                    <div>
+                      <label class="form-label" for="estItem1Price">Narxi (so‘m)</label>
+                      <input type="number" id="estItem1Price" class="form-control mono" placeholder="1050000" min="1000" required />
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div>
+                      <label class="form-label" for="estItem2Title">2-qism / xizmat (ixtiyoriy)</label>
+                      <input type="text" id="estItem2Title" class="form-control" placeholder="Ish haqi" maxlength="100" />
+                    </div>
+                    <div>
+                      <label class="form-label" for="estItem2Price">Narxi (so‘m)</label>
+                      <input type="number" id="estItem2Price" class="form-control mono" placeholder="150000" min="0" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="est-footer">
+                  <div>
+                    <span class="muted-sm">Jami smeta:</span>
+                    <div class="mono total-live" id="liveEstimateTotal">0 so‘m</div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Yuborish →</button>
+                </div>
+              </form>
+
+              <div class="est-box">
+                <div>
+                  <strong class="jakarta">🛡️ Ta’mir holatini yangilash</strong>
+                  <p class="muted-sm" style="margin-top:6px;">
+                    Mijoz tasdiqlamagan smeta ustida holatni o‘zgartirish <strong>409 Conflict</strong> bilan bloklanadi.
+                  </p>
+                  <div id="techCurrentEstimates" class="tech-mini-list"></div>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-primary" data-action="tech-status" data-status="IN_PROGRESS">
+                    ▶ Ta’mirda (IN_PROGRESS)
+                  </button>
+                  <button type="button" class="btn btn-success" data-action="tech-status" data-status="COMPLETED">
+                    ✓ Yakunlash (COMPLETED)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. RECEPTION FORM (USTA ONLY) -->
+        <section id="tab-reception" class="tab-panel">
+          <div class="card" style="max-width:780px;">
+            <div class="card-title jakarta">➕ Yangi qurilma qabuli</div>
+            <form id="receptionForm">
               <div class="form-grid">
                 <div>
-                  <label class="form-label" for="newUserName">F.I.Sh.</label>
-                  <input type="text" id="newUserName" class="form-control" placeholder="Karimova Malika" maxlength="80" required />
+                  <label class="form-label" for="recName">Mijoz F.I.Sh.</label>
+                  <input type="text" id="recName" class="form-control" placeholder="Azizov Jasur" maxlength="80" required />
                 </div>
                 <div>
-                  <label class="form-label" for="newUserRole">Rol</label>
-                  <select id="newUserRole" class="form-control">
-                    <option value="USTA">🔧 Usta (Xodim)</option>
-                    <option value="MIJOZ">👤 Mijoz</option>
+                  <label class="form-label" for="recPhone">Telefon</label>
+                  <input type="text" id="recPhone" class="form-control mono" placeholder="+998 90 123 45 67" maxlength="25" required />
+                </div>
+                <div>
+                  <label class="form-label" for="recType">Toifa</label>
+                  <select id="recType" class="form-control">
+                    <option value="Smartfon">📱 Smartfon</option>
+                    <option value="Noutbuk">💻 Noutbuk</option>
                   </select>
                 </div>
               </div>
               <div class="form-grid">
                 <div>
-                  <label class="form-label" for="newUserLogin">Login</label>
-                  <input type="text" id="newUserLogin" class="form-control mono" placeholder="malika.usta" maxlength="32" required />
+                  <label class="form-label" for="recModel">Qurilma modeli</label>
+                  <input type="text" id="recModel" class="form-control" placeholder="Samsung Galaxy S24" maxlength="90" required />
                 </div>
                 <div>
-                  <label class="form-label" for="newUserPass">Parol (≥ 6 belgi)</label>
-                  <input type="password" id="newUserPass" class="form-control mono" placeholder="••••••••" minlength="6" maxlength="64" required />
+                  <label class="form-label" for="recSerial">Seriya / IMEI</label>
+                  <input type="text" id="recSerial" class="form-control mono" placeholder="SN-7721" maxlength="40" />
                 </div>
               </div>
               <div class="field">
-                <label class="form-label" for="newUserPhone">Telefon</label>
-                <input type="text" id="newUserPhone" class="form-control mono" placeholder="+998 90 555 44 33" maxlength="25" />
+                <label class="form-label" for="recComplaint">Shikoyat</label>
+                <input type="text" id="recComplaint" class="form-control" placeholder="Quvvat olmayapti..." maxlength="240" required />
               </div>
-              <button type="submit" class="btn btn-primary">+ Hisobni yaratish</button>
+              <button type="submit" class="btn btn-primary">+ Kvitansiya ochish</button>
             </form>
           </div>
-
-          <div class="card dash-full">
-            <div class="card-title jakarta">
-              <span>🛡️ Jonli Kiberxavfsizlik Audit Jurnali</span>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" data-action="admin-unlock">🔓 Brute-Force qulflarini tozalash</button>
-              </div>
-            </div>
-            <div id="adminAuditList" class="history-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 1. ANALYTICS DASHBOARD (USTA) -->
-      <section id="tab-dashboard" class="tab-panel">
-        <div class="kpi-grid" id="dashboardKpis"></div>
-        <div class="dash-bento" id="dashboardWidgets"></div>
-      </section>
-
-      <!-- 2. ORDERS & SMETA CABINET (MIJOZ = DEFAULT, USTA = READ-ONLY QUEUE) -->
-      <section id="tab-orders" class="tab-panel">
-        <div class="kpi-grid" id="customerKpis" hidden></div>
-
-        <div class="layout-2col" id="ordersLayout">
-          <aside class="card sidebar-card" id="ordersSidebar">
-            <div class="card-title jakarta">
-              <span>Buyurtmalar</span>
-              <span class="mono muted-sm" id="orderCountLabel">0</span>
-            </div>
-            <input type="text" id="searchOrderInput" class="search-input" placeholder="🔍 ID, ism yoki model..." maxlength="60" />
-            <div class="filter-chips">
-              <button type="button" class="f-chip active" data-action="set-filter" data-filter="ALL">Barchasi</button>
-              <button type="button" class="f-chip" data-action="set-filter" data-filter="PENDING">Tasdiq</button>
-              <button type="button" class="f-chip" data-action="set-filter" data-filter="ACTIVE">Jarayon</button>
-            </div>
-            <div id="orderList" class="order-list"></div>
-          </aside>
-
-          <div id="customerOrderDetail"></div>
-        </div>
-      </section>
-
-      <!-- 3. USTA DIAGNOSTIC STUDIO (USTA ONLY) -->
-      <section id="tab-technician" class="tab-panel">
-        <div class="card">
-          <div class="card-title jakarta">
-            <span>🔧 Diagnostika va smeta studiyasi</span>
-            <span class="status-pill st-REGISTERED">BR-P11 · 409 Himoya</span>
-          </div>
-
-          <div class="tech-top-bar">
-            <div class="tech-select-wrap">
-              <label class="form-label" for="techOrderSelect">Qurilma</label>
-              <select id="techOrderSelect" class="form-control"></select>
-            </div>
-            <div id="techOrderSummary" class="tech-summary-chip"></div>
-          </div>
-
-          <div class="compare-grid">
-            <form id="estimateForm" class="est-box">
-              <div>
-                <div class="box-head">
-                  <strong class="jakarta">Yangi smeta (v1 / v2)</strong>
-                  <button type="button" class="btn btn-secondary btn-sm" data-action="fill-sample">⚡ Namuna</button>
-                </div>
-                <div class="field">
-                  <label class="form-label" for="estDiagNote">Diagnostika xulosasi</label>
-                  <input type="text" id="estDiagNote" class="form-control" placeholder="Aniqlangan nosozlik..." maxlength="220" required />
-                </div>
-                <div class="field">
-                  <label class="form-label" for="estDuration">Muddat (soat)</label>
-                  <input type="number" id="estDuration" class="form-control mono" placeholder="24" min="1" max="720" required />
-                </div>
-                <div class="form-grid">
-                  <div>
-                    <label class="form-label" for="estItem1Title">1-qism / xizmat</label>
-                    <input type="text" id="estItem1Title" class="form-control" placeholder="OLED ekran" maxlength="100" required />
-                  </div>
-                  <div>
-                    <label class="form-label" for="estItem1Price">Narxi (so‘m)</label>
-                    <input type="number" id="estItem1Price" class="form-control mono" placeholder="1050000" min="1000" required />
-                  </div>
-                </div>
-                <div class="form-grid">
-                  <div>
-                    <label class="form-label" for="estItem2Title">2-qism / xizmat (ixtiyoriy)</label>
-                    <input type="text" id="estItem2Title" class="form-control" placeholder="Ish haqi" maxlength="100" />
-                  </div>
-                  <div>
-                    <label class="form-label" for="estItem2Price">Narxi (so‘m)</label>
-                    <input type="number" id="estItem2Price" class="form-control mono" placeholder="150000" min="0" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="est-footer">
-                <div>
-                  <span class="muted-sm">Jami smeta:</span>
-                  <div class="mono total-live" id="liveEstimateTotal">0 so‘m</div>
-                </div>
-                <button type="submit" class="btn btn-primary">Yuborish →</button>
-              </div>
-            </form>
-
-            <div class="est-box">
-              <div>
-                <strong class="jakarta">🛡️ Ta’mir holatini yangilash</strong>
-                <p class="muted-sm" style="margin-top:6px;">
-                  Mijoz tasdiqlamagan smeta ustida holatni o‘zgartirish <strong>409 Conflict</strong> bilan bloklanadi.
-                </p>
-                <div id="techCurrentEstimates" class="tech-mini-list"></div>
-              </div>
-              <div class="btn-group">
-                <button type="button" class="btn btn-primary" data-action="tech-status" data-status="IN_PROGRESS">
-                  ▶ Ta’mirda (IN_PROGRESS)
-                </button>
-                <button type="button" class="btn btn-success" data-action="tech-status" data-status="COMPLETED">
-                  ✓ Yakunlash (COMPLETED)
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. RECEPTION FORM (USTA ONLY) -->
-      <section id="tab-reception" class="tab-panel">
-        <div class="card" style="max-width:780px;">
-          <div class="card-title jakarta">➕ Yangi qurilma qabuli</div>
-          <form id="receptionForm">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="recName">Mijoz F.I.Sh.</label>
-                <input type="text" id="recName" class="form-control" placeholder="Azizov Jasur" maxlength="80" required />
-              </div>
-              <div>
-                <label class="form-label" for="recPhone">Telefon</label>
-                <input type="text" id="recPhone" class="form-control mono" placeholder="+998 90 123 45 67" maxlength="25" required />
-              </div>
-              <div>
-                <label class="form-label" for="recType">Toifa</label>
-                <select id="recType" class="form-control">
-                  <option value="Smartfon">📱 Smartfon</option>
-                  <option value="Noutbuk">💻 Noutbuk</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="recModel">Qurilma modeli</label>
-                <input type="text" id="recModel" class="form-control" placeholder="Samsung Galaxy S24" maxlength="90" required />
-              </div>
-              <div>
-                <label class="form-label" for="recSerial">Seriya / IMEI</label>
-                <input type="text" id="recSerial" class="form-control mono" placeholder="SN-7721" maxlength="40" />
-              </div>
-            </div>
-            <div class="field">
-              <label class="form-label" for="recComplaint">Shikoyat</label>
-              <input type="text" id="recComplaint" class="form-control" placeholder="Quvvat olmayapti..." maxlength="240" required />
-            </div>
-            <button type="submit" class="btn btn-primary">+ Kvitansiya ochish</button>
-          </form>
-        </div>
+        </section>
       </section>
     </section>
+
+    <!-- ==================== 5. MUAMMO BORMI? DARK CTA BANNER ==================== -->
+    <section id="aloqa" class="tf-cta-banner landing-section">
+      <div class="tf-cta-left">
+        <div class="tf-cta-clock" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="26" r="16" stroke="#4DA3FF" stroke-width="3"/>
+            <line x1="20" y1="5" x2="28" y2="5" stroke="#4DA3FF" stroke-width="3" stroke-linecap="round"/>
+            <line x1="24" y1="5" x2="24" y2="10" stroke="#4DA3FF" stroke-width="3"/>
+            <line x1="36" y1="12" x2="39" y2="9" stroke="#4DA3FF" stroke-width="3" stroke-linecap="round"/>
+            <path d="M24 17v9l6 4" stroke="#7CC0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="jakarta">Muammo bormi?</h2>
+          <p>Hozir biz bilan bog‘laning!</p>
+        </div>
+      </div>
+
+      <a href="tel:+998901234567" class="tf-cta-phone-btn">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="#0D63E5" aria-hidden="true">
+          <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+        </svg>
+        <span>+998 90 123 45 67</span>
+      </a>
+
+      <div class="tf-cta-art" aria-hidden="true">
+        <svg viewBox="0 0 280 96" fill="none" class="tf-cta-wave">
+          <path d="M0 78C72 74 118 42 195 36C235 33 258 18 280 8" stroke="url(#ctaGlow1)" stroke-width="2.5"/>
+          <path d="M25 88C98 84 146 56 220 48C248 45 266 30 280 20" stroke="url(#ctaGlow2)" stroke-width="1.8"/>
+          <g transform="translate(155, 16)">
+            <polygon points="24,6 76,6 66,54 14,54" fill="#071936" stroke="#68B5FF" stroke-width="1.8"/>
+            <polygon points="0,58 66,54 88,62 20,66" fill="#1D4E89" stroke="#8CCBFF" stroke-width="1.3"/>
+          </g>
+          <defs>
+            <linearGradient id="ctaGlow1" x1="0" y1="78" x2="280" y2="8" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0D63E5" stop-opacity="0"/>
+              <stop offset="0.55" stop-color="#389BFF"/>
+              <stop offset="1" stop-color="#9AD0FF"/>
+            </linearGradient>
+            <linearGradient id="ctaGlow2" x1="25" y1="88" x2="280" y2="20" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0D63E5" stop-opacity="0"/>
+              <stop offset="0.6" stop-color="#1E7BFF"/>
+              <stop offset="1" stop-color="#6EB8FF"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </section>
   </main>
+
+  <!-- ==================== 6. DARK NAVY FOOTER ==================== -->
+  <footer class="tf-footer landing-section">
+    <div class="tf-footer-inner">
+      <div class="tf-footer-top">
+        <a href="#bosh-sahifa" class="logo-group tf-footer-logo" data-action="nav-link" data-target="bosh-sahifa">
+          <svg width="34" height="34" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <rect x="11" y="4" width="21" height="34" rx="4.5" stroke="#FFFFFF" stroke-width="2.8" />
+            <line x1="18.5" y1="8.5" x2="24.5" y2="8.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M28.8 12.2a5.8 5.8 0 0 0-7.4 7.4L9.2 31.8a2.7 2.7 0 0 0 3.8 3.8l12.2-12.2a5.8 5.8 0 0 0 7.4-7.4l-3.1 3.1-2.7-.7-.7-2.7 2.7-3.5z" fill="#FFFFFF" />
+          </svg>
+          <div>
+            <div class="tf-footer-brand jakarta">TechFix</div>
+            <div class="tf-footer-tag">Ta’mirlash. Ishonch. Sifat.</div>
+          </div>
+        </a>
+
+        <nav class="tf-footer-nav" aria-label="Footer navigatsiya">
+          <a href="#bosh-sahifa" data-action="nav-link" data-target="bosh-sahifa">Bosh sahifa</a>
+          <a href="#xizmatlar" data-action="nav-link" data-target="xizmatlar">Xizmatlar</a>
+          <a href="#narxlar" data-action="nav-link" data-target="narxlar">Narxlar</a>
+          <a href="#biz-haqimizda" data-action="nav-link" data-target="biz-haqimizda">Biz haqimizda</a>
+          <a href="#aloqa" data-action="nav-link" data-target="aloqa">Aloqa</a>
+        </nav>
+
+        <div class="tf-socials" aria-label="Ijtimoiy tarmoqlar">
+          <a href="#aloqa" aria-label="Telegram" title="Telegram">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.5L2.7 10.8c-1.2.5-1.2 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L22.7 5c.3-1.2-.5-1.8-1.2-1.5z"/></svg>
+          </a>
+          <a href="#aloqa" aria-label="Instagram" title="Instagram">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+          </a>
+          <a href="#aloqa" aria-label="YouTube" title="YouTube">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M23 12s0-3.6-.46-5.3a2.78 2.78 0 0 0-1.95-1.96C18.88 4.28 12 4.28 12 4.28s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.7C1 8.4 1 12 1 12s0 3.6.46 5.3a2.78 2.78 0 0 0 1.95 1.96c1.71.46 8.59.46 8.59.46s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96C23 15.6 23 12 23 12zM9.75 15.27V8.73L15.5 12l-5.75 3.27z"/></svg>
+          </a>
+          <a href="#aloqa" aria-label="Facebook" title="Facebook">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="tf-footer-bottom">
+        <span>© 2025 TechFix. Barcha huquqlar himoyalangan.</span>
+        <span>Texnologiyangiz bizning g‘amxo‘rligimizda! <span class="tf-heart">❤</span></span>
+      </div>
+    </div>
+  </footer>
 
   <!-- MODAL (SECURITY AUDIT / TESTS / RECEIPT) -->
   <div class="modal-backdrop" id="appModal">

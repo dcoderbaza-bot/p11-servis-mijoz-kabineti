@@ -216,9 +216,31 @@
   }
 
   // ==================== AUTH UI ====================
+  function scrollToCabinet(focusInput = false) {
+    const target = document.getElementById('narxlar') || document.getElementById('authView');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (focusInput && !currentUser) {
+      setTimeout(() => {
+        document.getElementById('loginInput')?.focus({ preventScroll: true });
+      }, 380);
+    }
+  }
+
+  function setActiveNavPill(targetId) {
+    if (!targetId) return;
+    document.querySelectorAll('.tf-nav-pill').forEach((link) => {
+      link.classList.toggle('active', link.dataset.target === targetId);
+    });
+  }
+
   function configureAdminRouteUI() {
     if (!IS_ADMIN_ROUTE) return;
+    document.body.classList.add('admin-route');
     document.title = 'TechFix P11 — SuperAdmin Portali (/admin)';
+    const primaryNav = document.getElementById('primaryNavLinks');
+    if (primaryNav) primaryNav.hidden = true;
     const navLink = document.getElementById('adminPortalNavLink');
     if (navLink) navLink.hidden = false;
     const pill = document.getElementById('authHeadPill');
@@ -317,6 +339,9 @@
     const sInput = document.getElementById('searchOrderInput');
     if (sInput) sInput.value = '';
     await enterWorkspace();
+    if (!IS_ADMIN_ROUTE) {
+      scrollToCabinet(false);
+    }
   }
 
   async function handleLogout() {
@@ -1699,7 +1724,17 @@
       const act = btn.dataset.action;
 
       if (act === 'toggle-theme') toggleTheme();
-      else if (act === 'close-toast') hideToast();
+      else if (act === 'go-cabinet') {
+        setActiveNavPill('narxlar');
+        scrollToCabinet(true);
+      } else if (act === 'nav-link') {
+        const targetId = btn.dataset.target;
+        if (targetId) {
+          e.preventDefault();
+          setActiveNavPill(targetId);
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (act === 'close-toast') hideToast();
       else if (act === 'open-security') await openSecurityModal();
       else if (act === 'open-tests') await openTestModal();
       else if (act === 'close-modal') closeModal();
