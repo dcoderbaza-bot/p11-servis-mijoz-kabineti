@@ -33,8 +33,8 @@
   let authModalMode = 'login';
   let pendingServiceContext = null;
   let viewingLandingWhileLoggedIn = false;
-  let telegramOAuthConfig = { enabled: false, botUsername: '' };
-  let telegramWidgetMounted = false;
+  let telegramOAuthConfig = { enabled: false, botUsername: '', botId: '' };
+  let telegramMessageListenerBound = false;
   let siteSettings = window.SeedOrders.getDefaultSettings
     ? window.SeedOrders.getDefaultSettings()
     : {
@@ -376,7 +376,7 @@
           toggleBtn.textContent = 'Login bilan kirish →';
           toggleBtn.dataset.mode = 'login';
         }
-        if (openTgBtn) openTgBtn.hidden = telegramOAuthConfig.enabled;
+        if (openTgBtn) openTgBtn.hidden = false;
       } else if (authModalMode === 'telegram') {
         if (title) title.textContent = 'Telegram orqali tezkor kirish';
         if (sub) sub.textContent = 'Parol eslab qolmasdan Telegram @username orqali bir zumda kiring';
@@ -394,7 +394,7 @@
           toggleBtn.textContent = 'Ro‘yxatdan o‘tish →';
           toggleBtn.dataset.mode = 'register';
         }
-        if (openTgBtn) openTgBtn.hidden = telegramOAuthConfig.enabled;
+        if (openTgBtn) openTgBtn.hidden = false;
       }
     }
   }
@@ -1041,66 +1041,109 @@
     }
   }
 
-  function mountOfficialTelegramWidget() {
-    const wrap = document.getElementById('tgOfficialWidgetWrap');
-    const slot = document.getElementById('tgWidgetSlot');
-    const fallbackBtn = document.getElementById('openTgAuthBtn');
-    if (!wrap || !slot) return;
+  async function completeOfficialTelegramAuth(tgUser) {
+    if (!tgUser || !tgUser.hash) return;
+    const errBox = document.getElementById('authErrorBox');
+    if (errBox) errBox.hidden = true;
+    try {
+      const res = await fetch('./api/auth/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tgUser)
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        if (errBox) {
+          errBox.textContent = result.message || 'Telegram orqali kirishda xatolik.';
+          errBox.hidden = false;
+        }
+        showToast(result.message || 'Telegram orqali kirishda xatolik.', true);
+        return;
+      }
+      saveSession(result.user, result.token);
+      viewingLandingWhileLoggedIn = false;
+      closeAuthModal();
+      activeStaffTab = 'orders';
+      await enterWorkspace();
+      showToast(result.message || `Xush kelibsiz, ${result.user.fullName}!`, false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      if (errBox) {
+        errBox.textContent = 'Telegram serveri bilan bog‘lanishda xatolik yuz berdi.';
+        errBox.hidden = false;
+      }
+    }
+  }
 
-    if (!telegramOAuthConfig.enabled || !telegramOAuthConfig.botUsername || IS_ADMIN_ROUTE) {
-      wrap.hidden = true;
-      if (fallbackBtn) fallbackBtn.hidden = false;
+  function startOfficialTelegramOAuth() {
+    if (!telegramOAuthConfig.enabled || !telegramOAuthConfig.botId) {
+      switchAuthMode('telegram');
       return;
     }
 
-    wrap.hidden = false;
-    if (fallbackBtn) fallbackBtn.hidden = true;
+    const origin = window.location.origin;
+    const returnTo = `${origin}${window.location.pathname}`;
+    const authUrl =
+      `https://oauth.telegram.org/auth?bot_id=${encodeURIComponent(telegramOAuthConfig.botId)}` +
+      `&origin=${encodeURIComponent(origin)}` +
+      `&embed=1&request_access=write&return_to=${encodeURIComponent(returnTo)}`;
 
-    if (telegramWidgetMounted) return;
-    telegramWidgetMounted = true;
+    const w = 550;
+    const h = 480;
+    const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+    const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+    const popup = window.open(authUrl, 'techfix_telegram_oauth', `width=${w},height=${h},left=${left},top=${top},status=0,location=0,menubar=0,toolbar=0`);
+    if (!popup) {
+      window.location.href = authUrl;
+    }
+  }
 
-    window.onTelegramAuth = async function (tgUser) {
-      const errBox = document.getElementById('authErrorBox');
-      if (errBox) errBox.hidden = true;
-      try {
-        const res = await fetch('./api/auth/telegram', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(tgUser)
-        });
-        const result = await res.json();
-        if (!res.ok) {
-          if (errBox) {
-            errBox.textContent = result.message || 'Telegram orqali kirishda xatolik.';
-            errBox.hidden = false;
+  function mountOfficialTelegramWidget() {
+    const labelEl = document.getElementById('openTgAuthLabel');
+    const wrap = document.getElementById('tgOfficialWidgetWrap');
+    const btn = document.getElementById('openTgAuthBtn');
+    if (wrap) wrap.hidden = true;
+    if (btn && !IS_ADMIN_ROUTE) btn.hidden = false;
+
+    if (telegramOAuthConfig.enabled && telegramOAuthConfig.botUsername) {
+      if (labelEl) labelEl.textContent = `Telegram orqali kirish (@${telegramOAuthConfig.botUsername})`;
+    } else if (labelEl) {
+      labelEl.textContent = 'Telegram orqali tezkor kirish';
+    }
+
+    window.onTelegramAuth = completeOfficialTelegramAuth;
+
+    if (!telegramMessageListenerBound) {
+      telegramMessageListenerBound = true;
+      window.addEventListener('message', (event) => {
+        if (event.origin !== 'https://oauth.telegram.org') return;
+        try {
+          const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (data && data.event === 'auth_result' && data.result) {
+            completeOfficialTelegramAuth(data.result);
           }
-          return;
-        }
-        saveSession(result.user, result.token);
-        viewingLandingWhileLoggedIn = false;
-        closeAuthModal();
-        activeStaffTab = 'orders';
-        await enterWorkspace();
-        showToast(result.message || `Xush kelibsiz, ${result.user.fullName}!`, false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch {
-        if (errBox) {
-          errBox.textContent = 'Telegram serveri bilan bog‘lanishda xatolik yuz berdi.';
-          errBox.hidden = false;
-        }
-      }
-    };
+        } catch {}
+      });
+    }
+  }
 
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-    script.setAttribute('data-telegram-login', telegramOAuthConfig.botUsername);
-    script.setAttribute('data-size', 'large');
-    script.setAttribute('data-radius', '12');
-    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
-    script.setAttribute('data-request-access', 'write');
-    slot.innerHTML = '';
-    slot.appendChild(script);
+  async function checkTelegramHashCallback() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/tgAuthResult=([^&]+)/);
+    if (!match) return false;
+    try {
+      const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+      const jsonStr = decodeURIComponent(escape(window.atob(padded)));
+      const tgUser = JSON.parse(jsonStr);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      await completeOfficialTelegramAuth(tgUser);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function fetchSiteSettings() {
@@ -1115,7 +1158,8 @@
           if (data && data.telegramOAuth) {
             telegramOAuthConfig = {
               enabled: Boolean(data.telegramOAuth.enabled),
-              botUsername: String(data.telegramOAuth.botUsername || '')
+              botUsername: String(data.telegramOAuth.botUsername || ''),
+              botId: String(data.telegramOAuth.botId || '')
             };
           }
         }
@@ -2417,6 +2461,8 @@
         applyPendingServiceToForm();
       } else if (act === 'close-auth-modal') {
         closeAuthModal();
+      } else if (act === 'telegram-oauth-start') {
+        startOfficialTelegramOAuth();
       } else if (act === 'switch-auth-mode') {
         switchAuthMode(btn.dataset.mode || 'login');
       } else if (act === 'show-landing') {
@@ -2569,6 +2615,8 @@
     configureAdminRouteUI();
     await detectBackend();
     await fetchSiteSettings();
+    const tgHandled = await checkTelegramHashCallback();
+    if (tgHandled) return;
     const restored = await restoreSession();
     if (restored && (!IS_ADMIN_ROUTE || currentUser.role === 'SUPERADMIN')) {
       activeStaffTab = currentUser.role === 'SUPERADMIN' ? 'admin' : currentUser.role === 'USTA' ? 'dashboard' : 'orders';

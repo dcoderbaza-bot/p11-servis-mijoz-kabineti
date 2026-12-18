@@ -409,12 +409,14 @@ function createRequestHandler(options = {}) {
         const settings = typeof store.loadSettings === 'function' ? await store.loadSettings() : getDefaultSettings();
         const tgBotUsername = String(options.telegramBotUsername || process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@+/, '').trim();
         const tgBotToken = String(options.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+        const tgBotId = tgBotToken.includes(':') ? tgBotToken.split(':')[0].replace(/\D+/g, '') : '';
         return sendJson(res, 200, {
           accepted: true,
           settings,
           telegramOAuth: {
-            enabled: Boolean(tgBotUsername && tgBotToken),
-            botUsername: tgBotUsername
+            enabled: Boolean(tgBotUsername && tgBotToken && tgBotId),
+            botUsername: tgBotUsername,
+            botId: tgBotId
           }
         });
       }
