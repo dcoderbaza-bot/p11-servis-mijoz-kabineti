@@ -314,3 +314,60 @@ test('API-07 [SUPERADMIN CONTACT SETTINGS] Malika bozor A39 manzili va aloqa tar
     assert.equal(checkBody.settings.phone, '+998 93 390 00 39');
   });
 });
+
+test('API-08 [OFFICIAL TELEGRAM OAUTH HMAC-SHA256] Haqiqiy Telegram imzosi qabul qilinadi, soxta imzo 401 bilan rad etiladi', async () => {
+  const crypto = require('node:crypto');
+  const testToken = '123456:TEST_BOT_TOKEN_SECRET';
+  const server = createAppServer({
+    inMemory: true,
+    telegramBotToken: testToken,
+    telegramBotUsername: 'Tech_fixuz_bot'
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const sRes = await fetch(`${baseUrl}/api/settings`);
+    const sBody = await sRes.json();
+    assert.equal(sBody.telegramOAuth.enabled, true);
+    assert.equal(sBody.telegramOAuth.botUsername, 'Tech_fixuz_bot');
+
+    const tgPayload = {
+      id: 777000111,
+      first_name: 'Dilshod',
+      last_name: 'Temirov',
+      username: 'dilshod_real',
+      auth_date: Math.floor(Date.now() / 1000)
+    };
+    const dataCheck = Object.keys(tgPayload)
+      .sort()
+      .map((k) => `${k}=${tgPayload[k]}`)
+      .join('\n');
+    const secret = crypto.createHash('sha256').update(testToken, 'utf8').digest();
+    const validHash = crypto.createHmac('sha256', secret).update(dataCheck, 'utf8').digest('hex');
+
+    const badRes = await fetch(`${baseUrl}/api/auth/telegram`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...tgPayload, hash: '0'.repeat(64) })
+    });
+    assert.equal(badRes.status, 401);
+    assert.equal((await badRes.json()).code, 'ERR_TG_SIGNATURE');
+
+    const okRes = await fetch(`${baseUrl}/api/auth/telegram`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...tgPayload, hash: validHash })
+    });
+    assert.equal(okRes.status, 200);
+    const okBody = await okRes.json();
+    assert.equal(okBody.verifiedOfficial, true);
+    assert.equal(okBody.user.login, 'tg_dilshod_real');
+    assert.equal(okBody.user.fullName, 'Dilshod Temirov');
+    assert.equal(okBody.user.role, 'MIJOZ');
+    assert.ok(okBody.token);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

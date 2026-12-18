@@ -33,6 +33,8 @@
   let authModalMode = 'login';
   let pendingServiceContext = null;
   let viewingLandingWhileLoggedIn = false;
+  let telegramOAuthConfig = { enabled: false, botUsername: '' };
+  let telegramWidgetMounted = false;
   let siteSettings = window.SeedOrders.getDefaultSettings
     ? window.SeedOrders.getDefaultSettings()
     : {
@@ -374,7 +376,7 @@
           toggleBtn.textContent = 'Login bilan kirish →';
           toggleBtn.dataset.mode = 'login';
         }
-        if (openTgBtn) openTgBtn.hidden = false;
+        if (openTgBtn) openTgBtn.hidden = telegramOAuthConfig.enabled;
       } else if (authModalMode === 'telegram') {
         if (title) title.textContent = 'Telegram orqali tezkor kirish';
         if (sub) sub.textContent = 'Parol eslab qolmasdan Telegram @username orqali bir zumda kiring';
@@ -392,7 +394,7 @@
           toggleBtn.textContent = 'Ro‘yxatdan o‘tish →';
           toggleBtn.dataset.mode = 'register';
         }
-        if (openTgBtn) openTgBtn.hidden = false;
+        if (openTgBtn) openTgBtn.hidden = telegramOAuthConfig.enabled;
       }
     }
   }
@@ -1039,6 +1041,68 @@
     }
   }
 
+  function mountOfficialTelegramWidget() {
+    const wrap = document.getElementById('tgOfficialWidgetWrap');
+    const slot = document.getElementById('tgWidgetSlot');
+    const fallbackBtn = document.getElementById('openTgAuthBtn');
+    if (!wrap || !slot) return;
+
+    if (!telegramOAuthConfig.enabled || !telegramOAuthConfig.botUsername || IS_ADMIN_ROUTE) {
+      wrap.hidden = true;
+      if (fallbackBtn) fallbackBtn.hidden = false;
+      return;
+    }
+
+    wrap.hidden = false;
+    if (fallbackBtn) fallbackBtn.hidden = true;
+
+    if (telegramWidgetMounted) return;
+    telegramWidgetMounted = true;
+
+    window.onTelegramAuth = async function (tgUser) {
+      const errBox = document.getElementById('authErrorBox');
+      if (errBox) errBox.hidden = true;
+      try {
+        const res = await fetch('./api/auth/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tgUser)
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          if (errBox) {
+            errBox.textContent = result.message || 'Telegram orqali kirishda xatolik.';
+            errBox.hidden = false;
+          }
+          return;
+        }
+        saveSession(result.user, result.token);
+        viewingLandingWhileLoggedIn = false;
+        closeAuthModal();
+        activeStaffTab = 'orders';
+        await enterWorkspace();
+        showToast(result.message || `Xush kelibsiz, ${result.user.fullName}!`, false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch {
+        if (errBox) {
+          errBox.textContent = 'Telegram serveri bilan bog‘lanishda xatolik yuz berdi.';
+          errBox.hidden = false;
+        }
+      }
+    };
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.setAttribute('data-telegram-login', telegramOAuthConfig.botUsername);
+    script.setAttribute('data-size', 'large');
+    script.setAttribute('data-radius', '12');
+    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+    script.setAttribute('data-request-access', 'write');
+    slot.innerHTML = '';
+    slot.appendChild(script);
+  }
+
   async function fetchSiteSettings() {
     if (apiOnline) {
       try {
@@ -1047,6 +1111,12 @@
           const data = await res.json();
           if (data && data.settings) {
             siteSettings = { ...siteSettings, ...data.settings };
+          }
+          if (data && data.telegramOAuth) {
+            telegramOAuthConfig = {
+              enabled: Boolean(data.telegramOAuth.enabled),
+              botUsername: String(data.telegramOAuth.botUsername || '')
+            };
           }
         }
       } catch {}
@@ -1057,6 +1127,7 @@
       } catch {}
     }
     renderSiteSettings();
+    mountOfficialTelegramWidget();
   }
 
   async function handleSaveSettings(event) {

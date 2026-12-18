@@ -36,7 +36,7 @@ const MIME_TYPES = {
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' https://telegram.org; frame-src https://oauth.telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://t.me https://*.telegram.org https://*.telesco.pe; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -407,7 +407,16 @@ function createRequestHandler(options = {}) {
       // 1.5 Ochiq sayt bog'lanish va manzil sozlamalari: GET /api/settings
       if (pathname === '/api/settings' && req.method === 'GET') {
         const settings = typeof store.loadSettings === 'function' ? await store.loadSettings() : getDefaultSettings();
-        return sendJson(res, 200, { accepted: true, settings });
+        const tgBotUsername = String(options.telegramBotUsername || process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@+/, '').trim();
+        const tgBotToken = String(options.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+        return sendJson(res, 200, {
+          accepted: true,
+          settings,
+          telegramOAuth: {
+            enabled: Boolean(tgBotUsername && tgBotToken),
+            botUsername: tgBotUsername
+          }
+        });
       }
 
       // 2. Autentifikatsiya: POST /api/auth/login
@@ -481,33 +490,60 @@ function createRequestHandler(options = {}) {
         );
       }
 
-      // 2.2 Telegram orqali tezkor kirish: POST /api/auth/telegram (Faqat MIJOZ roli)
+      // 2.2 Telegram orqali real OAuth / tezkor kirish: POST /api/auth/telegram (Faqat MIJOZ roli)
       if (pathname === '/api/auth/telegram' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        const botToken = process.env.TELEGRAM_BOT_TOKEN || '';
-        if (botToken && body.hash) {
-          const checkFields = Object.keys(body)
-            .filter((k) => k !== 'hash' && body[k] !== undefined && body[k] !== null && body[k] !== '')
+        const botToken = String(options.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+        let verifiedOfficial = false;
+
+        if (botToken) {
+          const providedHash = String(body.hash || '').trim().toLowerCase();
+          const authDate = Number(body.auth_date || 0);
+          if (!providedHash || !body.id || !authDate) {
+            return sendJson(res, 400, {
+              accepted: false,
+              code: 'ERR_TG_OAUTH_REQUIRED',
+              message: 'Rasmiy Telegram tugmasi orqali tasdiqlash talab etiladi.'
+            });
+          }
+          if (Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {
+            logSecurityEvent('ERR_TG_EXPIRED', clientIp, 'Telegram auth_date muddati tugagan');
+            return sendJson(res, 401, {
+              accepted: false,
+              code: 'ERR_TG_EXPIRED',
+              message: 'Telegram tasdiqlash muddati tugagan. Qaytadan kirib ko‘ring.'
+            });
+          }
+          const allowedTgFields = ['auth_date', 'first_name', 'id', 'last_name', 'photo_url', 'username'];
+          const checkFields = allowedTgFields
+            .filter((k) => body[k] !== undefined && body[k] !== null && body[k] !== '')
             .sort()
             .map((k) => `${k}=${body[k]}`)
             .join('\n');
           const secretKey = crypto.createHash('sha256').update(botToken, 'utf8').digest();
           const expectedHash = crypto.createHmac('sha256', secretKey).update(checkFields, 'utf8').digest('hex');
-          if (expectedHash !== String(body.hash)) {
-            logSecurityEvent('ERR_TG_HASH', clientIp, 'Telegram imzosi tasdiqlanmadi');
+          const hashOk =
+            /^[0-9a-f]{64}$/.test(providedHash) &&
+            crypto.timingSafeEqual(Buffer.from(expectedHash, 'hex'), Buffer.from(providedHash, 'hex'));
+          if (!hashOk) {
+            logSecurityEvent('ERR_TG_HASH', clientIp, 'Telegram HMAC-SHA256 imzosi tasdiqlanmadi');
             return sendJson(res, 401, {
               accepted: false,
               code: 'ERR_TG_SIGNATURE',
               message: 'Telegram avtorizatsiya imzosi haqiqiy emas.'
             });
           }
+          verifiedOfficial = true;
         }
 
         const rawHandle = String(body.username || '')
           .trim()
           .replace(/^@+/, '')
-          .toLowerCase();
-        if (!/^[a-z0-9_]{3,26}$/.test(rawHandle)) {
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, '');
+        const cleanTgId = String(body.id || '').replace(/\D+/g, '');
+
+        if (!verifiedOfficial && !/^[a-z0-9_]{3,26}$/.test(rawHandle)) {
           return sendJson(res, 400, {
             accepted: false,
             code: 'ERR_INVALID_TG_USERNAME',
@@ -515,8 +551,17 @@ function createRequestHandler(options = {}) {
           });
         }
 
-        const tgLogin = `tg_${rawHandle}`;
-        const fullName = SecurityPolicy.sanitizeText(body.fullName, 80) || `@${rawHandle}`;
+        const tgLogin =
+          rawHandle.length >= 3 ? `tg_${rawHandle.slice(0, 26)}` : `tg_id_${cleanTgId.slice(0, 20)}`;
+        const tgDisplayName = [body.first_name, body.last_name]
+          .filter(Boolean)
+          .map((s) => SecurityPolicy.sanitizeText(s, 40))
+          .join(' ')
+          .trim();
+        const fullName =
+          tgDisplayName ||
+          SecurityPolicy.sanitizeText(body.fullName, 80) ||
+          (rawHandle ? `@${rawHandle}` : `Telegram Mijoz #${cleanTgId.slice(-4)}`);
         const phone = SecurityPolicy.sanitizeText(body.phone, 28) || '+998 90 000 00 00';
         const users = await store.loadUsers();
         let account = users.find((u) => u.login === tgLogin);
@@ -531,7 +576,7 @@ function createRequestHandler(options = {}) {
               message: 'Ushbu hisob SuperAdmin tomonidan vaqtincha bloklangan.'
             });
           }
-          if (body.fullName && fullName.length >= 2) account.fullName = fullName;
+          if (fullName.length >= 2) account.fullName = fullName;
           if (body.phone && phone.length >= 7) account.phone = phone;
           await store.saveUsers(users);
         } else {
@@ -543,7 +588,7 @@ function createRequestHandler(options = {}) {
               role: 'MIJOZ',
               fullName,
               phone,
-              title: `Telegram Mijoz (@${rawHandle})`
+              title: rawHandle ? `Telegram Mijoz (@${rawHandle})` : `Telegram Mijoz (ID ${cleanTgId})`
             },
             users
           );
@@ -559,9 +604,15 @@ function createRequestHandler(options = {}) {
         const publicUser = SecurityPolicy.toPublicUser(account);
         const token = tokens.sign(publicUser);
         logSecurityEvent(
-          isNewUser ? 'AUTH_TELEGRAM_REGISTER' : 'AUTH_TELEGRAM_LOGIN',
+          verifiedOfficial
+            ? isNewUser
+              ? 'AUTH_TELEGRAM_OAUTH_NEW'
+              : 'AUTH_TELEGRAM_OAUTH'
+            : isNewUser
+            ? 'AUTH_TELEGRAM_REGISTER'
+            : 'AUTH_TELEGRAM_LOGIN',
           publicUser.login,
-          `Telegram orqali tezkor kirish (@${rawHandle})`
+          `Telegram ${verifiedOfficial ? 'rasmiy OAuth' : 'tezkor'} kirish (${rawHandle ? '@' + rawHandle : 'ID ' + cleanTgId})`
         );
         const cookie = `p11_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=7200; SameSite=Strict${secureAttr}`;
         return sendJson(
@@ -570,8 +621,9 @@ function createRequestHandler(options = {}) {
           {
             accepted: true,
             code: 'AUTH_TELEGRAM_SUCCESS',
+            verifiedOfficial,
             isNewUser,
-            message: `Telegram (@${rawHandle}) orqali muvaffaqiyatli kirdingiz!`,
+            message: `Telegram (${fullName}) orqali muvaffaqiyatli kirdingiz!`,
             token,
             user: publicUser
           },
