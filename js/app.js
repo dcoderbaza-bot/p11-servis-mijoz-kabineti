@@ -48,6 +48,87 @@
       };
   const localSecurityEvents = [];
 
+  const ICONS = {
+    crown: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/></svg>',
+    wrench: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+    user: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    users: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    wallet: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+    trending: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+    clock: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    layers: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    shield: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>',
+    server: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
+    phone: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    laptop: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
+    fileText: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    printer: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    check: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    x: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    zap: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    lock: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    scale: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
+    sun: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+    moon: '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    cpu: '<svg class="ui-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>'
+  };
+
+  function getServiceVisualForOrder(order) {
+    if (!order) return './assets/hero-devices.png';
+    const text = `${order.deviceType || ''} ${order.deviceModel || ''} ${order.complaint || ''}`.toLowerCase();
+    if (/suv|namlik|suyuq|cho‘k|water/.test(text)) return './assets/srv-water.jpg';
+    if (/batareya|akkumulyator|quvvat|zaryad|battery/.test(text)) return './assets/srv-battery.jpg';
+    if (/ssd|hdd|xotira|nvme/.test(text)) return './assets/srv-ssd.svg';
+    if (/dastur|os |windows|macos|virus|tizim/.test(text)) return './assets/srv-software.svg';
+    if (order.deviceType === 'Noutbuk' || /macbook|asus|lenovo|hp|dell|noutbuk|laptop/.test(text)) {
+      return './assets/srv-laptop.svg';
+    }
+    return './assets/srv-screen.jpg';
+  }
+
+  function updateWorkspaceHero() {
+    if (!currentUser) return;
+    const badge = document.getElementById('wsWelcomeBadge');
+    const title = document.getElementById('wsHeroTitle');
+    const sub = document.getElementById('wsHeroSubtitle');
+    const img = document.getElementById('wsHeroImage');
+    const cap = document.getElementById('wsHeroCaption');
+    const backBtn = document.getElementById('wsBackToLandingBtn');
+
+    if (backBtn) backBtn.hidden = IS_ADMIN_ROUTE;
+
+    if (currentUser.role === 'SUPERADMIN') {
+      if (badge) badge.innerHTML = `${ICONS.crown}<span>SuperAdmin · ${esc(currentUser.fullName)}</span>`;
+      if (title) title.textContent = 'SuperAdmin Boshqaruv Markazi';
+      if (sub) {
+        sub.textContent = '3-rolli RBAC hisoblar, Malika bozor A39 bog‘lanish sozlamalari va jonli Neon Postgres audit nazorati.';
+      }
+      if (img) img.src = './assets/store-malika-a39.svg';
+      if (cap) cap.innerHTML = `${ICONS.shield}<span>3-Rolli RBAC · Malika Bozor A39</span>`;
+    } else if (currentUser.role === 'USTA') {
+      if (badge) badge.innerHTML = `${ICONS.wrench}<span>Bosh Usta · ${esc(currentUser.fullName)}</span>`;
+      if (title) title.textContent = 'Ustaxona Analitika va Diagnostika';
+      if (sub) {
+        sub.textContent = 'Jonli tushum voronkasi, smeta v1/v2 yaratish va BR-P11 409 Conflict mijoz roziligi himoyasi.';
+      }
+      if (img) img.src = './assets/why-repair.png';
+      if (cap) cap.innerHTML = `${ICONS.wrench}<span>Professional Ustaxona · BR-P11 Faol</span>`;
+    } else {
+      const selOrder = getSelectedOrder();
+      if (badge) badge.innerHTML = `${ICONS.user}<span>Mijoz Kabineti · ${esc(currentUser.fullName)}</span>`;
+      if (title) title.textContent = `Xush kelibsiz, ${currentUser.fullName}!`;
+      if (sub) {
+        sub.textContent = 'Qurilmangiz ta’mir jarayonini real vaqtda kuzating, smetani tasdiqlang yoki 1-bosishda yangi ariza qoldiring.';
+      }
+      if (img) img.src = getServiceVisualForOrder(selOrder);
+      if (cap) {
+        cap.innerHTML = selOrder
+          ? `${ICONS.shield}<span>Faol buyurtma #${esc(selOrder.id)} · ${esc(selOrder.deviceModel)}</span>`
+          : `${ICONS.shield}<span>Shaffof Smeta · Bepul Diagnostika</span>`;
+      }
+    }
+  }
+
   function isStaffRole(role) {
     return role === 'USTA' || role === 'SUPERADMIN';
   }
@@ -253,12 +334,16 @@
     const typeEl = document.getElementById('custReqType');
     const compEl = document.getElementById('custReqComplaint');
     if (pendingServiceContext) {
-      if (badge) badge.textContent = `✨ ${pendingServiceContext.service}`;
+      if (badge) badge.textContent = pendingServiceContext.service;
       if (typeEl && pendingServiceContext.deviceType) typeEl.value = pendingServiceContext.deviceType;
       if (compEl) compEl.value = pendingServiceContext.service;
+      document.querySelectorAll('.tf-mini-srv').forEach((el) => {
+        el.classList.toggle('active', el.dataset.service === pendingServiceContext.service);
+      });
       setTimeout(() => document.getElementById('custReqModel')?.focus(), 120);
-    } else if (badge) {
-      badge.textContent = 'Onlayn qabul';
+    } else {
+      if (badge) badge.textContent = 'Onlayn qabul';
+      document.querySelectorAll('.tf-mini-srv').forEach((el) => el.classList.remove('active'));
     }
   }
 
@@ -696,9 +781,9 @@
     wsView.hidden = showLandingNow;
     if (primaryNav) primaryNav.hidden = !showLandingNow || IS_ADMIN_ROUTE;
 
-    const roleIcon = currentUser.role === 'SUPERADMIN' ? '👑' : currentUser.role === 'USTA' ? '🔧' : '👤';
-    userLbl.textContent = showLandingNow ? `${roleIcon} Kabinetga qaytish` : `${roleIcon} ${currentUser.fullName}`;
-    if (wsBadge) wsBadge.textContent = `${roleIcon} ${currentUser.fullName} · ${currentUser.role}`;
+    const roleIcon = currentUser.role === 'SUPERADMIN' ? ICONS.crown : currentUser.role === 'USTA' ? ICONS.wrench : ICONS.user;
+    userLbl.innerHTML = `<span class="tf-inline-pill-icon">${roleIcon}<span>${showLandingNow ? 'Kabinetga qaytish' : esc(currentUser.fullName)}</span></span>`;
+    updateWorkspaceHero();
 
     const adminTabBtn = document.getElementById('adminNavTab');
     if (adminTabBtn) adminTabBtn.hidden = currentUser.role !== 'SUPERADMIN';
@@ -781,23 +866,35 @@
 
     kpiBox.innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Tizim hisoblari (RBAC)</span><span class="status-pill role-SUPERADMIN">3 rol</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill purple">${ICONS.users}</span><span class="kpi-label">Tizim hisoblari (RBAC)</span></div>
+          <span class="status-pill role-SUPERADMIN">3 rol</span>
+        </div>
         <div class="kpi-value mono">${totalUsers} ta</div>
         <div class="kpi-foot"><span>Faol: <strong>${activeUsers}</strong></span><span>Bloklangan: <strong>${blockedUsers}</strong></span></div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Servis aylanmasi</span><span class="status-pill st-IN_PROGRESS">${allOrders.length} buyurtma</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill emerald">${ICONS.wallet}</span><span class="kpi-label">Servis aylanmasi</span></div>
+          <span class="status-pill st-IN_PROGRESS">${allOrders.length} buyurtma</span>
+        </div>
         <div class="kpi-value mono">${formatShortMoney(totalAgreed)}</div>
-        <div class="kpi-foot"><span>Tasdiqlangan smeta</span><span>Barcha filiallar</span></div>
+        <div class="kpi-foot"><span>Tasdiqlangan smeta</span><span>Malika A39</span></div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Xavfsizlik hodisalari</span><span class="status-pill ${blockedEvents ? 'st-ESTIMATE_REJECTED' : 'st-IN_PROGRESS'}">${blockedEvents} blok</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill amber">${ICONS.shield}</span><span class="kpi-label">Xavfsizlik hodisalari</span></div>
+          <span class="status-pill ${blockedEvents ? 'st-ESTIMATE_REJECTED' : 'st-IN_PROGRESS'}">${blockedEvents} blok</span>
+        </div>
         <div class="kpi-value mono">${(adminAudit.events || []).length} yozuv</div>
         <div class="kpi-foot"><span>Faol Brute-Force qulf:</span><span class="mono">${adminAudit.activeLocks || 0}</span></div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Himoya va Rejim</span><span class="status-pill st-IN_PROGRESS">6 qatlam</span></div>
-        <div class="kpi-value" style="font-size:17px;">${apiOnline ? 'Vercel / REST API' : 'Web Engine'}</div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill brand">${ICONS.server}</span><span class="kpi-label">Himoya va Baza</span></div>
+          <span class="status-pill st-IN_PROGRESS">6 qatlam</span>
+        </div>
+        <div class="kpi-value" style="font-size:17px;">${apiOnline ? 'Neon Postgres API' : 'Web Engine'}</div>
         <div class="kpi-foot"><span>Salted SHA-256 · HMAC</span><span>Strict CSP</span></div>
       </div>
     `;
@@ -805,13 +902,18 @@
     tbody.innerHTML = adminUsers
       .map((u) => {
         const isSelf = u.login === 'superadmin' || u.login === currentUser.login;
-        const roleBadge = u.role === 'SUPERADMIN' ? '👑 SUPERADMIN' : u.role === 'USTA' ? '🔧 USTA' : '👤 MIJOZ';
+        const roleBadge =
+          u.role === 'SUPERADMIN'
+            ? `<span class="tf-inline-pill-icon">${ICONS.crown}<span>SUPERADMIN</span></span>`
+            : u.role === 'USTA'
+            ? `<span class="tf-inline-pill-icon">${ICONS.wrench}<span>USTA</span></span>`
+            : `<span class="tf-inline-pill-icon">${ICONS.user}<span>MIJOZ</span></span>`;
         return `
           <tr>
             <td class="mono" style="font-weight:700;">${esc(u.login)}</td>
             <td><strong>${esc(u.fullName)}</strong><div class="muted-sm">${esc(u.phone || '')}</div></td>
             <td><span class="status-pill role-${esc(u.role)}">${roleBadge}</span></td>
-            <td><span class="status-pill ${u.active ? 'st-IN_PROGRESS' : 'st-ESTIMATE_REJECTED'}">${u.active ? '● Faol' : '✕ Bloklangan'}</span></td>
+            <td><span class="status-pill ${u.active ? 'st-IN_PROGRESS' : 'st-ESTIMATE_REJECTED'}">${u.active ? 'Faol' : 'Bloklangan'}</span></td>
             <td style="text-align:right;">
               ${
                 isSelf
@@ -911,12 +1013,12 @@
     setHref('footerPhoneIconLink', telHref);
     setHref('footerTelegramLink', s.telegramUrl);
     setHref('footerInstagramLink', s.instagramUrl);
-    setTxt('footerAddressStrip', `📍 ${s.address} · ${s.workHours}`);
-    setTxt('footerPhonePillLink', `📞 ${s.phone}`);
+    setTxt('footerAddressStrip', `${s.address} · ${s.workHours}`);
+    setTxt('footerPhonePillLink', s.phone);
     setHref('footerPhonePillLink', telHref);
-    setTxt('footerTelegramPillLink', `✈️ ${s.telegram}`);
+    setTxt('footerTelegramPillLink', s.telegram);
     setHref('footerTelegramPillLink', s.telegramUrl);
-    setTxt('footerInstagramPillLink', `📸 ${s.instagram}`);
+    setTxt('footerInstagramPillLink', s.instagram);
     setHref('footerInstagramPillLink', s.instagramUrl);
   }
 
@@ -1264,8 +1366,8 @@
     kpiEl.innerHTML = `
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Tasdiqlangan tushum</span>
-          <span class="status-pill st-IN_PROGRESS">${revShare}% kafolatlangan</span>
+          <div class="kpi-head-row"><span class="tf-icon-pill emerald">${ICONS.wallet}</span><span class="kpi-label">Tasdiqlangan tushum</span></div>
+          <span class="status-pill st-IN_PROGRESS">${revShare}%</span>
         </div>
         <div class="kpi-value mono">${formatShortMoney(m.agreedRevenue)}</div>
         <div class="mini-bar"><div class="mini-bar-fill" style="width:${revShare}%;background:var(--emerald);"></div></div>
@@ -1274,8 +1376,8 @@
 
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Smeta tasdiqlanish ulushi</span>
-          <span class="status-pill st-WAITING_APPROVAL">${m.byStage.waiting} ta navbatda</span>
+          <div class="kpi-head-row"><span class="tf-icon-pill brand">${ICONS.trending}</span><span class="kpi-label">Smeta tasdiqlanish ulushi</span></div>
+          <span class="status-pill st-WAITING_APPROVAL">${m.byStage.waiting} navbat</span>
         </div>
         <div class="kpi-value jakarta">${m.approvalRate}%</div>
         <div class="mini-bar"><div class="mini-bar-fill" style="width:${m.approvalRate}%;"></div></div>
@@ -1284,18 +1386,18 @@
 
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">O‘rtacha ta’mir vaqti (SLA)</span>
-          <span class="status-pill st-REGISTERED">${m.total} ta qurilma</span>
+          <div class="kpi-head-row"><span class="tf-icon-pill purple">${ICONS.clock}</span><span class="kpi-label">O‘rtacha ta’mir vaqti (SLA)</span></div>
+          <span class="status-pill st-REGISTERED">${m.total} qurilma</span>
         </div>
         <div class="kpi-value jakarta">${m.avgHours} soat</div>
         <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.min(100, Number(m.avgHours) * 2)}%;background:var(--purple);"></div></div>
-        <div class="kpi-foot"><span>📱 ${m.phones} smartfon</span><span>💻 ${m.laptops} noutbuk</span></div>
+        <div class="kpi-foot"><span class="tf-inline-pill-icon">${ICONS.phone}<span>${m.phones} smartfon</span></span><span class="tf-inline-pill-icon">${ICONS.laptop}<span>${m.laptops} noutbuk</span></span></div>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Smeta tarkibi (Qism / Ish)</span>
-          <span class="status-pill st-IN_PROGRESS">Shaffof narx</span>
+          <div class="kpi-head-row"><span class="tf-icon-pill amber">${ICONS.layers}</span><span class="kpi-label">Smeta tarkibi (Qism / Ish)</span></div>
+          <span class="status-pill st-IN_PROGRESS">Shaffof</span>
         </div>
         <div class="kpi-value jakarta">${m.partsPct}% / ${m.laborPct}%</div>
         <div class="mini-bar"><div class="mini-bar-fill" style="width:${m.partsPct}%;background:var(--amber);"></div></div>
@@ -1396,7 +1498,7 @@
 
       <div class="card dash-full">
         <div class="card-title jakarta">
-          <span>⚡ Tezkor boshqaruv navbati</span>
+          <span class="tf-title-with-icon"><span class="tf-icon-pill brand">${ICONS.zap}</span><span>Tezkor boshqaruv navbati</span></span>
           <span class="muted-sm">Har bir qurilma bo‘yicha keyingi aniq amal</span>
         </div>
         <div style="overflow-x:auto;">
@@ -1440,27 +1542,39 @@
 
     box.innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Jarayon tayyorligi</span><strong class="mono">${pct}%</strong></div>
-        <div class="kpi-value jakarta" style="font-size:16px;">${esc(order.statusLabel)}</div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill emerald">${ICONS.trending}</span><span class="kpi-label">Jarayon tayyorligi</span></div>
+          <strong class="mono">${pct}%</strong>
+        </div>
+        <div class="kpi-value jakarta" style="font-size:15.5px;">${esc(order.statusLabel)}</div>
         <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%;background:var(--emerald);"></div></div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Tasdiqlangan narx</span><span class="muted-sm">${esc(pendingDelta)}</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill brand">${ICONS.wallet}</span><span class="kpi-label">Tasdiqlangan narx</span></div>
+          <span class="muted-sm">${esc(pendingDelta)}</span>
+        </div>
         <div class="kpi-value mono">${order.agreedPrice ? formatMoney(order.agreedPrice) : 'Tasdiqlanmagan'}</div>
         <div class="kpi-foot"><span>Amaldagi versiya:</span><strong>${order.agreedVersion ? 'Smeta v' + order.agreedVersion : '—'}</strong></div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Taxminiy muddat</span><span class="muted-sm">Mas’ul usta</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill purple">${ICONS.clock}</span><span class="kpi-label">Taxminiy muddat</span></div>
+          <span class="muted-sm">Mas’ul usta</span>
+        </div>
         <div class="kpi-value jakarta">${latest ? latest.durationHours + ' soat' : 'Diagnostika'}</div>
         <div class="kpi-foot"><span>${esc(order.technicianName)}</span></div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Kafolat va hujjat</span><span class="status-pill st-IN_PROGRESS">6 oy kafolat</span></div>
+        <div class="kpi-top">
+          <div class="kpi-head-row"><span class="tf-icon-pill amber">${ICONS.shield}</span><span class="kpi-label">Kafolat va hujjat</span></div>
+          <span class="status-pill st-IN_PROGRESS">6 oy kafolat</span>
+        </div>
         <div style="margin-top:4px;">
-          <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">📄 Elektron kvitansiya</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">${ICONS.fileText}<span>Elektron kvitansiya</span></button>
         </div>
         <div class="kpi-foot"><span>BR-P11 mijoz himoyasi faol</span></div>
       </div>
@@ -1482,7 +1596,7 @@
     listEl.innerHTML = orders
       .map((o) => {
         const isSel = o.id === selectedOrderId ? 'selected' : '';
-        const icon = o.deviceType === 'Noutbuk' ? '💻' : '📱';
+        const icon = o.deviceType === 'Noutbuk' ? ICONS.laptop : ICONS.phone;
         const latest = o.estimates && o.estimates.length ? o.estimates[o.estimates.length - 1] : null;
         const priceHint = latest ? formatShortMoney(latest.totalPrice) : 'Diagnostika';
         return `
@@ -1491,7 +1605,7 @@
               <span class="mono" style="font-size:12px;font-weight:800;color:var(--brand);">#${esc(o.id)}</span>
               <span class="status-pill st-${esc(o.status)}">${esc(o.status === 'WAITING_REAPPROVAL' ? 'Smeta v2' : o.status === 'WAITING_APPROVAL' ? 'Smeta v1' : o.status)}</span>
             </div>
-            <div style="font-size:13.5px;font-weight:700;margin-top:4px;">${icon} ${esc(o.deviceModel)}</div>
+            <div class="tf-inline-pill-icon" style="font-size:13.5px;font-weight:700;margin-top:5px;">${icon}<span>${esc(o.deviceModel)}</span></div>
             <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11.5px;color:var(--muted);">
               <span>${esc(o.customerName)}</span>
               <strong class="mono" style="color:var(--ink-2);">${esc(priceHint)}</strong>
@@ -1514,8 +1628,10 @@
     const hasEst = order.estimates && order.estimates.length > 0;
     const latest = hasEst ? order.estimates[order.estimates.length - 1] : null;
     const isRejected = order.status === 'ESTIMATE_REJECTED';
-    const icon = order.deviceType === 'Noutbuk' ? '💻' : '📱';
+    const icon = order.deviceType === 'Noutbuk' ? ICONS.laptop : ICONS.phone;
+    const visualSrc = getServiceVisualForOrder(order);
     const isCustomer = currentUser && currentUser.role === 'MIJOZ';
+    if (isCustomer) updateWorkspaceHero();
 
     const s1 = 'done';
     const s2 = hasEst ? 'done' : 'active';
@@ -1537,7 +1653,7 @@
     let estimatesHtml = '';
     if (!hasEst) {
       estimatesHtml = `
-        <div class="sod-notice">🔬 Qurilma diagnostika navbatida. Birlamchi smeta tayyorlanmoqda.</div>
+        <div class="sod-notice tf-inline-pill-icon">${ICONS.cpu}<span>Qurilma diagnostika navbatida. Birlamchi smeta tayyorlanmoqda.</span></div>
       `;
     } else {
       const prevTitles =
@@ -1552,12 +1668,12 @@
               const isLatestPending = est.version === latest.version && est.status === 'PENDING';
               const badgeHtml =
                 est.status === 'APPROVED'
-                  ? '<span class="status-pill st-IN_PROGRESS">✓ Tasdiqlangan</span>'
+                  ? `<span class="status-pill st-IN_PROGRESS tf-inline-pill-icon">${ICONS.check}<span>Tasdiqlangan</span></span>`
                   : est.status === 'REJECTED'
-                  ? '<span class="status-pill st-ESTIMATE_REJECTED">✕ Rad etilgan</span>'
+                  ? `<span class="status-pill st-ESTIMATE_REJECTED tf-inline-pill-icon">${ICONS.x}<span>Rad etilgan</span></span>`
                   : est.status === 'SUPERSEDED'
                   ? '<span class="status-pill st-REGISTERED">Arxiv</span>'
-                  : '<span class="status-pill st-WAITING_REAPPROVAL">⚡ Tasdiq kutilmoqda</span>';
+                  : `<span class="status-pill st-WAITING_REAPPROVAL tf-inline-pill-icon">${ICONS.zap}<span>Tasdiq kutilmoqda</span></span>`;
 
               const rows = est.items
                 .map((item) => {
@@ -1591,7 +1707,7 @@
                   </div>
                   <div style="margin-top:10px;">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                      <span class="muted-sm">⏱ ${esc(est.durationHours)} soat</span>
+                      <span class="muted-sm tf-inline-pill-icon">${ICONS.clock}<span>${esc(est.durationHours)} soat</span></span>
                       <strong class="mono" style="font-size:16px;">${formatMoney(est.totalPrice)}</strong>
                     </div>
                     ${deltaHtml}
@@ -1614,13 +1730,13 @@
       if (isCustomer) {
         decisionHtml = `
           <div class="decision-panel">
-            <strong class="jakarta" style="font-size:14.5px;">⚖️ Smeta v${esc(latest.version)} bo‘yicha qaroringiz</strong>
+            <strong class="jakarta tf-title-with-icon" style="font-size:14.5px;">${ICONS.scale}<span>Smeta v${esc(latest.version)} bo‘yicha qaroringiz</span></strong>
             <div class="btn-group">
               <button type="button" class="btn btn-success" data-action="approve-est" data-order-id="${esc(order.id)}" data-version="${esc(latest.version)}">
-                ✓ Tasdiqlash · ${formatMoney(latest.totalPrice)}
+                ${ICONS.check}<span>Tasdiqlash · ${formatMoney(latest.totalPrice)}</span>
               </button>
               <button type="button" class="btn btn-secondary" style="color:var(--rose);" data-action="toggle-reject">
-                ✕ Rad etish
+                ${ICONS.x}<span>Rad etish</span>
               </button>
             </div>
             <div id="rejectFormWrap" hidden style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-strong);">
@@ -1638,8 +1754,8 @@
         `;
       } else {
         decisionHtml = `
-          <div class="sod-notice">
-            🔒 <strong>Majburiyatlar taqsimoti (RBAC):</strong> Smeta v${esc(latest.version)} mijoz (<strong>${esc(order.customerName)}</strong>) hisobidan tasdiqlanishi kutilmoqda. Usta mijoz o‘rniga qaror bera olmaydi.
+          <div class="sod-notice tf-inline-pill-icon">
+            ${ICONS.lock}<span><strong>Majburiyatlar taqsimoti (RBAC):</strong> Smeta v${esc(latest.version)} mijoz (<strong>${esc(order.customerName)}</strong>) hisobidan tasdiqlanishi kutilmoqda. Usta mijoz o‘rniga qaror bera olmaydi.</span>
           </div>
         `;
       }
@@ -1651,7 +1767,7 @@
           : null;
         decisionHtml = `
           <div class="followup-panel">
-            <strong class="jakarta" style="font-size:14.5px;color:var(--rose);">✕ Smeta rad etildi — Keyingi amalni tanlang</strong>
+            <strong class="jakarta tf-title-with-icon" style="font-size:14.5px;color:var(--rose);">${ICONS.x}<span>Smeta rad etildi — Keyingi amalni tanlang</span></strong>
             <div class="btn-group">
               ${
                 prevEst
@@ -1669,7 +1785,7 @@
           </div>
         `;
       } else {
-        decisionHtml = `<div class="sod-notice">⏳ Mijoz smetani rad etgan — mijozning keyingi amal tanlovi kutilmoqda.</div>`;
+        decisionHtml = `<div class="sod-notice tf-inline-pill-icon">${ICONS.clock}<span>Mijoz smetani rad etgan — mijozning keyingi amal tanlovi kutilmoqda.</span></div>`;
       }
     }
 
@@ -1689,20 +1805,26 @@
 
     container.innerHTML = `
       <div class="card">
-        <div class="order-head">
+        <div class="tf-order-hero">
           <div>
-            <div class="mono" style="font-size:11.5px;color:var(--brand);font-weight:800;">#${esc(order.id)} · ${esc(order.serialNumber)}</div>
-            <h2 class="jakarta" style="font-size:19px;margin-top:2px;">${icon} ${esc(order.deviceModel)}</h2>
+            <div class="order-head" style="margin-bottom:10px;">
+              <div>
+                <div class="mono" style="font-size:11.5px;color:var(--brand);font-weight:800;">#${esc(order.id)} · ${esc(order.serialNumber)}</div>
+                <h2 class="jakarta tf-title-with-icon" style="font-size:19.5px;margin-top:4px;">${icon}<span>${esc(order.deviceModel)}</span></h2>
+              </div>
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="status-pill st-${esc(order.status)}">${esc(order.statusLabel)}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">${ICONS.fileText}<span>Kvitansiya</span></button>
+              </div>
+            </div>
+            <div class="order-meta-strip" style="margin-bottom:0;background:var(--surface);">
+              <span><strong>Mijoz:</strong> ${esc(order.customerName)} (${esc(order.customerPhone)})</span>
+              <span><strong>Shikoyat:</strong> ${esc(order.complaint)}</span>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-            <span class="status-pill st-${esc(order.status)}">${esc(order.statusLabel)}</span>
-            <button type="button" class="btn btn-secondary btn-sm" data-action="open-receipt" data-order-id="${esc(order.id)}">📄 Kvitansiya</button>
+          <div class="tf-order-thumb">
+            <img src="${esc(visualSrc)}" alt="${esc(order.deviceModel)}" loading="lazy" />
           </div>
-        </div>
-
-        <div class="order-meta-strip">
-          <span><strong>Mijoz:</strong> ${esc(order.customerName)} (${esc(order.customerPhone)})</span>
-          <span><strong>Shikoyat:</strong> ${esc(order.complaint)}</span>
         </div>
 
         <div class="timeline-steps">
@@ -1991,9 +2113,9 @@
       <div class="box-head">
         <div>
           <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:800;">CYBER UNIVERSITY · KIBERXAVFSIZLIK ARXITEKTURASI</div>
-          <h3 class="jakarta" style="font-size:18px;">🛡️ Faol Xavfsizlik Qatlamlari (6 qatlam)</h3>
+          <h3 class="jakarta tf-title-with-icon" style="font-size:18px;margin-top:3px;"><span class="tf-icon-pill emerald">${ICONS.shield}</span><span>Faol Xavfsizlik Qatlamlari (6 qatlam)</span></h3>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">${ICONS.x}</button>
       </div>
       <div>
         ${protections.map((p) => `<div class="test-row"><span><strong>✓ FAOL</strong> · ${esc(p)}</span></div>`).join('')}
@@ -2124,9 +2246,9 @@
       <div class="box-head">
         <div>
           <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:800;">DIK1305 · BIZNES QOIDA VA KIBERXAVFSIZLIK TESTLARI</div>
-          <h3 class="jakarta" style="font-size:18px;">✓ ${results.length} / ${results.length} Avtomatik Test Muvaffaqiyatli</h3>
+          <h3 class="jakarta tf-title-with-icon" style="font-size:18px;margin-top:3px;"><span class="tf-icon-pill emerald">${ICONS.check}</span><span>${results.length} / ${results.length} Avtomatik Test Muvaffaqiyatli</span></h3>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">${ICONS.x}</button>
       </div>
       ${results
         .map(
@@ -2168,7 +2290,7 @@
         <strong>Kafolat:</strong> BR-P11 qoidasiga binoan mijoz tasdig‘isiz qo‘shimcha haq olinmaydi.
       </div>
       <div class="btn-group" style="justify-content:flex-end;">
-        <button type="button" class="btn btn-primary btn-sm" data-action="print-receipt">🖨️ Chop etish / PDF</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="print-receipt">${ICONS.printer}<span>Chop etish / PDF</span></button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal">Yopish</button>
       </div>
     `;
@@ -2184,7 +2306,7 @@
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+    if (btn) btn.innerHTML = next === 'dark' ? ICONS.sun : ICONS.moon;
     try {
       localStorage.setItem(THEME_KEY, next);
     } catch {}
@@ -2216,6 +2338,12 @@
           service: btn.dataset.service || 'Servis xizmati',
           deviceType: btn.dataset.deviceType || 'Smartfon'
         });
+      } else if (act === 'pick-ws-service') {
+        pendingServiceContext = {
+          service: btn.dataset.service || 'Servis xizmati',
+          deviceType: btn.dataset.deviceType || 'Smartfon'
+        };
+        applyPendingServiceToForm();
       } else if (act === 'close-auth-modal') {
         closeAuthModal();
       } else if (act === 'switch-auth-mode') {
@@ -2315,6 +2443,23 @@
       }
     });
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest('.tf-visual-card[data-action="open-service-auth"]');
+        if (card) {
+          e.preventDefault();
+          openAuthModal({
+            service: card.dataset.service || 'Servis xizmati',
+            deviceType: card.dataset.deviceType || 'Smartfon'
+          });
+        }
+      }
+      if (e.key === 'Escape') {
+        closeModal();
+        closeAuthModal();
+      }
+    });
+
     document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
     document.getElementById('registerForm')?.addEventListener('submit', handleRegisterSubmit);
     document.getElementById('telegramForm')?.addEventListener('submit', handleTelegramSubmit);
@@ -2345,7 +2490,7 @@
       if (savedTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
         const btn = document.getElementById('themeToggleBtn');
-        if (btn) btn.textContent = '☀️';
+        if (btn) btn.innerHTML = ICONS.sun;
       }
     } catch {}
 
